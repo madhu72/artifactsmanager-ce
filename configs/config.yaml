@@ -1,0 +1,25 @@
+server:
+  port: 8080
+  host: localhost
+  env: development
+
+database:
+  badger_path: ./data/badger
+
+storage:
+  file_path: ./data/files
+  max_file_size: 104857600 # 100MB in bytes
+
+jwt:
+  secret: your-secret-key-change-in-production
+  expiration: 60m
+  refresh_expiration: 168h
+
+cors:
+  allowed_origins:
+    - http://localhost:5173
+    - http://localhost:3000
+
+blockchain:
+  difficulty: 2
+  enable_mining: false

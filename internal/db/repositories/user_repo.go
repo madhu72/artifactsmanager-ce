@@ -1,0 +1,145 @@
+package repositories
+
+import (
+	"encoding/json"
+	"fmt"
+
+	"github.com/dgraph-io/badger/v4"
+	"github.com/madhu72/artifactsmanager/internal/db"
+	"github.com/madhu72/artifactsmanager/internal/db/models"
+)
+
+type UserRepository struct {
+	db *db.BadgerDB
+}
+
+func NewUserRepository(database *db.BadgerDB) *UserRepository {
+	return &UserRepository{db: database}
+}
+
+// Create stores a new user
+func (r *UserRepository) Create(user *models.User) error {
+	data, err := json.Marshal(user)
+	if err != nil {
+		return fmt.Errorf("failed to marshal user: %w", err)
+	}
+
+	// Check if username already exists
+	exists, err := r.GetByUsername(user.Username)
+	if err == nil && exists != nil {
+		return fmt.Errorf("username already exists")
+	}
+
+	// Store user by ID
+	userKey := []byte(fmt.Sprintf("user:%s", user.ID))
+	if err := r.db.Set(userKey, data); err != nil {
+		return fmt.Errorf("failed to store user: %w", err)
+	}
+
+	// Store username -> ID mapping for quick lookup
+	authKey := []byte(fmt.Sprintf("auth:%s", user.Username))
+	if err := r.db.Set(authKey, []byte(user.ID)); err != nil {
+		return fmt.Errorf("failed to store auth mapping: %w", err)
+	}
+
+	return nil
+}
+
+// GetByID retrieves a user by ID
+func (r *UserRepository) GetByID(id string) (*models.User, error) {
+	key := []byte(fmt.Sprintf("user:%s", id))
+	data, err := r.db.Get(key)
+	if err != nil {
+		if err == badger.ErrKeyNotFound {
+			return nil, fmt.Errorf("user not found")
+		}
+		return nil, fmt.Errorf("failed to get user: %w", err)
+	}
+
+	var user models.User
+	if err := json.Unmarshal(data, &user); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal user: %w", err)
+	}
+
+	return &user, nil
+}
+
+// GetByUsername retrieves a user by username
+func (r *UserRepository) GetByUsername(username string) (*models.User, error) {
+	// First get the user ID from auth mapping
+	authKey := []byte(fmt.Sprintf("auth:%s", username))
+	userID, err := r.db.Get(authKey)
+	if err != nil {
+		if err == badger.ErrKeyNotFound {
+			return nil, fmt.Errorf("user not found")
+		}
+		return nil, fmt.Errorf("failed to get auth mapping: %w", err)
+	}
+
+	// Then get the user by ID
+	return r.GetByID(string(userID))
+}
+
+// Update updates an existing user
+func (r *UserRepository) Update(user *models.User) error {
+	// Check if user exists
+	_, err := r.GetByID(user.ID)
+	if err != nil {
+		return err
+	}
+
+	data, err := json.Marshal(user)
+	if err != nil {
+		return fmt.Errorf("failed to marshal user: %w", err)
+	}
+
+	key := []byte(fmt.Sprintf("user:%s", user.ID))
+	if err := r.db.Set(key, data); err != nil {
+		return fmt.Errorf("failed to update user: %w", err)
+	}
+
+	return nil
+}
+
+// Delete removes a user
+func (r *UserRepository) Delete(id string) error {
+	user, err := r.GetByID(id)
+	if err != nil {
+		return err
+	}
+
+	// Delete user record
+	userKey := []byte(fmt.Sprintf("user:%s", id))
+	if err := r.db.Delete(userKey); err != nil {
+		return fmt.Errorf("failed to delete user: %w", err)
+	}
+
+	// Delete auth mapping
+	authKey := []byte(fmt.Sprintf("auth:%s", user.Username))
+	if err := r.db.Delete(authKey); err != nil {
+		return fmt.Errorf("failed to delete auth mapping: %w", err)
+	}
+
+	return nil
+}
+
+// GetByEmail retrieves a user by email
+func (r *UserRepository) GetByEmail(email string) (*models.User, error) {
+	// Get all users with "user:" prefix
+	results, err := r.db.GetByPrefix([]byte("user:"))
+	if err != nil {
+		return nil, fmt.Errorf("failed to get users: %w", err)
+	}
+
+	for _, data := range results {
+		var user models.User
+		if err := json.Unmarshal(data, &user); err != nil {
+			continue
+		}
+		if user.Email == email {
+			return &user, nil
+		}
+	}
+
+	return nil, fmt.Errorf("user not found")
+}
