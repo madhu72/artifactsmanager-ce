@@ -1,0 +1,91 @@
+# Session Logs
+session_logs/
+*.log
+
+# Go
+# Binaries for programs and plugins
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binary, built with `go test -c`
+*.test
+
+# Output of the go coverage tool
+*.out
+
+# Go workspace file
+go.work
+
+# Dependency directories
+vendor/
+
+# Go build cache
+.cache/
+
+# IDE specific
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# BadgerDB data
+data/
+*.db/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Node.js & React
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# React build output
+frontend/dist/
+frontend/build/
+frontend/.vite/
+
+# Frontend dependencies
+frontend/node_modules/
+
+# Testing
+coverage/
+*.cover
+*.coverage
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# OS specific
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Compiled Object files
+*.o
+*.a
+
+# File storage
+storage/
+uploads/
+files/
+
+# SSL certificates
+*.pem
+*.key
+*.crt
+
+# Configuration overrides
+config.local.yaml
+config.*.local.yaml
