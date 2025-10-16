@@ -146,6 +146,12 @@ func (h *ShareableLinkHandler) DownloadViaLink(c *gin.Context) {
 	c.Header("Content-Disposition", "attachment; filename="+fileName)
 	c.Header("Content-Type", "application/octet-stream")
 	c.Header("X-Artifact-ID", artifact.ID)
+
+	// Prevent caching to ensure revoked links are immediately invalid
+	c.Header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+	c.Header("Pragma", "no-cache")
+	c.Header("Expires", "0")
+
 	if amendment != nil {
 		c.Header("X-Amendment-ID", amendment.ID)
 	}
