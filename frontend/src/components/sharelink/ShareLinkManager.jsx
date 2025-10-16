@@ -2,15 +2,17 @@ import React, { useState, useEffect } from 'react';
 import shareLinkService from '../../services/shareLinkService';
 import CreateShareLink from './CreateShareLink';
 import ConfirmDialog from '../common/ConfirmDialog';
+import QRCodeModal from '../common/QRCodeModal';
+import showToast from '../../utils/toast';
+import { formatDate, formatRelativeTime } from '../../utils/formatters';
 
 const ShareLinkManager = ({ artifactId }) => {
   const [links, setLinks] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [copiedLinkId, setCopiedLinkId] = useState(null);
-  const [successMessage, setSuccessMessage] = useState('');
   const [confirmDialog, setConfirmDialog] = useState({ isOpen: false, type: '', linkId: '' });
+  const [qrCodeModal, setQrCodeModal] = useState({ isOpen: false, url: '', title: '' });
 
   useEffect(() => {
     loadLinks();
@@ -21,9 +23,8 @@ const ShareLinkManager = ({ artifactId }) => {
       setLoading(true);
       const response = await shareLinkService.getArtifactLinks(artifactId);
       setLinks(response.links || []);
-      setError('');
     } catch (err) {
-      setError(err);
+      showToast.error(err.response?.data?.error || 'Failed to load shareable links');
     } finally {
       setLoading(false);
     }
@@ -36,50 +37,58 @@ const ShareLinkManager = ({ artifactId }) => {
       await navigator.clipboard.writeText(url);
       setCopiedLinkId(link.id);
       setTimeout(() => setCopiedLinkId(null), 2000);
+      showToast.success('Link copied to clipboard!');
     } catch (err) {
-      setError('Failed to copy link');
-      setTimeout(() => setError(''), 3000);
+      showToast.error('Failed to copy link');
     }
   };
 
+  const handleShowQRCode = (link) => {
+    const url = link.shareable_url || `http://localhost:8080/share/${link.token}`;
+    setQrCodeModal({
+      isOpen: true,
+      url: url,
+      title: link.description ? `QR Code - ${link.description}` : 'Shareable Link QR Code'
+    });
+  };
+
   const handleRevokeLink = async (linkId) => {
+    const loadingToast = showToast.loading('Revoking link...');
     try {
       await shareLinkService.revokeLink(linkId);
-      setSuccessMessage('Link revoked successfully');
-      setTimeout(() => setSuccessMessage(''), 3000);
+      showToast.dismiss(loadingToast);
+      showToast.success('Link revoked successfully');
       loadLinks();
     } catch (err) {
-      setError(`Failed to revoke link: ${err}`);
-      setTimeout(() => setError(''), 3000);
+      showToast.dismiss(loadingToast);
+      showToast.error(err.response?.data?.error || 'Failed to revoke link');
     }
   };
 
   const handleReactivateLink = async (linkId) => {
+    const loadingToast = showToast.loading('Reactivating link...');
     try {
       await shareLinkService.reactivateLink(linkId);
-      setSuccessMessage('Link reactivated successfully');
-      setTimeout(() => setSuccessMessage(''), 3000);
+      showToast.dismiss(loadingToast);
+      showToast.success('Link reactivated successfully');
       loadLinks();
     } catch (err) {
-      setError(`Failed to reactivate link: ${err}`);
-      setTimeout(() => setError(''), 3000);
+      showToast.dismiss(loadingToast);
+      showToast.error(err.response?.data?.error || 'Failed to reactivate link');
     }
   };
 
   const handleDeleteLink = async (linkId) => {
+    const loadingToast = showToast.loading('Deleting link...');
     try {
       await shareLinkService.deleteLink(linkId);
-      setSuccessMessage('Link deleted successfully');
-      setTimeout(() => setSuccessMessage(''), 3000);
+      showToast.dismiss(loadingToast);
+      showToast.success('Link deleted successfully');
       loadLinks();
     } catch (err) {
-      setError(`Failed to delete link: ${err}`);
-      setTimeout(() => setError(''), 3000);
+      showToast.dismiss(loadingToast);
+      showToast.error(err.response?.data?.error || 'Failed to delete link');
     }
-  };
-
-  const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleString();
   };
 
   const isExpired = (expiresAt) => {
@@ -115,18 +124,6 @@ const ShareLinkManager = ({ artifactId }) => {
           Create Link
         </button>
       </div>
-
-      {error && (
-        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded text-red-600 text-sm">
-          {error}
-        </div>
-      )}
-
-      {successMessage && (
-        <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded text-green-600 text-sm">
-          {successMessage}
-        </div>
-      )}
 
       {links.length === 0 ? (
         <div className="text-center py-8 text-gray-500">
@@ -182,6 +179,15 @@ const ShareLinkManager = ({ artifactId }) => {
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
                         </svg>
                       )}
+                    </button>
+                    <button
+                      onClick={() => handleShowQRCode(link)}
+                      className="p-2 text-purple-600 hover:bg-purple-50 rounded transition-colors"
+                      title="Show QR Code"
+                    >
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+                      </svg>
                     </button>
                     {link.is_active && (
                       <button
@@ -240,18 +246,23 @@ const ShareLinkManager = ({ artifactId }) => {
           onClose={() => setShowCreateDialog(false)}
           onSuccess={(result) => {
             loadLinks();
-            // Optionally show the new link URL
+            // Optionally show the new link URL and copy to clipboard
             if (result.shareable_url) {
               navigator.clipboard.writeText(result.shareable_url);
-              setSuccessMessage('Link created and copied to clipboard!');
-              setTimeout(() => setSuccessMessage(''), 3000);
+              showToast.success('Link created and copied to clipboard!');
             } else {
-              setSuccessMessage('Link created successfully!');
-              setTimeout(() => setSuccessMessage(''), 3000);
+              showToast.success('Link created successfully!');
             }
           }}
         />
       )}
+
+      <QRCodeModal
+        isOpen={qrCodeModal.isOpen}
+        onClose={() => setQrCodeModal({ isOpen: false, url: '', title: '' })}
+        url={qrCodeModal.url}
+        title={qrCodeModal.title}
+      />
 
       <ConfirmDialog
         isOpen={confirmDialog.isOpen}
