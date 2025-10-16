@@ -184,3 +184,12 @@ func (s *AuthService) ChangePassword(userID, currentPassword, newPassword string
 
 	return nil
 }
+
+// GetUserByID retrieves a user by ID
+func (s *AuthService) GetUserByID(userID string) (*models.User, error) {
+	user, err := s.userRepo.GetByID(userID)
+	if err != nil {
+		return nil, fmt.Errorf("user not found")
+	}
+	return user, nil
+}

@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
 import permissionService from '../../services/permissionService';
+import ConfirmDialog from '../common/ConfirmDialog';
 
 const PermissionManager = ({ artifactId, isCreator }) => {
   const [permissions, setPermissions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [confirmDialog, setConfirmDialog] = useState({ isOpen: false, userId: null });
 
   useEffect(() => {
     loadPermissions();
@@ -22,17 +24,19 @@ const PermissionManager = ({ artifactId, isCreator }) => {
     }
   };
 
-  const handleRevoke = async (userId) => {
-    if (!confirm('Are you sure you want to revoke this permission?')) {
-      return;
-    }
-
+  const handleRevoke = async () => {
     try {
-      await permissionService.revokePermission(artifactId, userId);
+      await permissionService.revokePermission(artifactId, confirmDialog.userId);
       await loadPermissions(); // Reload permissions
+      setConfirmDialog({ isOpen: false, userId: null });
     } catch (err) {
-      alert(err.response?.data?.error || 'Failed to revoke permission');
+      setError(err.response?.data?.error || 'Failed to revoke permission');
+      setConfirmDialog({ isOpen: false, userId: null });
     }
+  };
+
+  const openRevokeDialog = (userId) => {
+    setConfirmDialog({ isOpen: true, userId });
   };
 
   const formatDate = (timestamp) => {
@@ -110,7 +114,7 @@ const PermissionManager = ({ artifactId, isCreator }) => {
 
             {isCreator && (
               <button
-                onClick={() => handleRevoke(perm.user_id)}
+                onClick={() => openRevokeDialog(perm.user_id)}
                 className="ml-4 px-3 py-1 text-sm text-red-600 border border-red-600 rounded hover:bg-red-50"
               >
                 Revoke
@@ -128,6 +132,17 @@ const PermissionManager = ({ artifactId, isCreator }) => {
           <li><strong>PROPOSE_CHANGE:</strong> Can propose amendments to the artifact</li>
         </ul>
       </div>
+
+      <ConfirmDialog
+        isOpen={confirmDialog.isOpen}
+        onClose={() => setConfirmDialog({ isOpen: false, userId: null })}
+        onConfirm={handleRevoke}
+        title="Revoke Permission"
+        message="Are you sure you want to revoke this permission? The user will immediately lose access to this artifact."
+        confirmText="Revoke"
+        cancelText="Cancel"
+        type="warning"
+      />
     </div>
   );
 };

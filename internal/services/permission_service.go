@@ -12,15 +12,18 @@ import (
 type PermissionService struct {
 	permissionRepo *repositories.PermissionRepository
 	artifactRepo   *repositories.ArtifactRepository
+	blockchainSvc  *BlockchainService
 }
 
 func NewPermissionService(
 	permissionRepo *repositories.PermissionRepository,
 	artifactRepo *repositories.ArtifactRepository,
+	blockchainSvc *BlockchainService,
 ) *PermissionService {
 	return &PermissionService{
 		permissionRepo: permissionRepo,
 		artifactRepo:   artifactRepo,
+		blockchainSvc:  blockchainSvc,
 	}
 }
 
@@ -75,6 +78,20 @@ func (s *PermissionService) GrantPermission(artifactID, userID, grantedBy, permi
 		return nil, fmt.Errorf("failed to grant permission: %w", err)
 	}
 
+	// Add blockchain block for sharing action
+	blockMetadata := map[string]interface{}{
+		"shared_with":   userID,
+		"permission":    permissionType,
+		"granted_by":    grantedBy,
+		"permission_id": permission.ID,
+	}
+
+	_, err = s.blockchainSvc.AddBlock(artifactID, models.ActionShare, grantedBy, artifact.CurrentHash, "", blockMetadata)
+	if err != nil {
+		// Log error but don't fail the permission creation
+		fmt.Printf("Warning: Failed to add blockchain block for share action: %v\n", err)
+	}
+
 	return permission, nil
 }
 
@@ -99,6 +116,20 @@ func (s *PermissionService) RevokePermission(artifactID, userID, revokedBy strin
 
 	if err := s.permissionRepo.Delete(artifactID, permission.ID); err != nil {
 		return fmt.Errorf("failed to revoke permission: %w", err)
+	}
+
+	// Add blockchain block for revoke action
+	blockMetadata := map[string]interface{}{
+		"revoked_user":  userID,
+		"permission":    permission.Permission,
+		"revoked_by":    revokedBy,
+		"permission_id": permission.ID,
+	}
+
+	_, err = s.blockchainSvc.AddBlock(artifactID, models.ActionRevoke, revokedBy, artifact.CurrentHash, "", blockMetadata)
+	if err != nil {
+		// Log error but don't fail the revocation
+		fmt.Printf("Warning: Failed to add blockchain block for revoke action: %v\n", err)
 	}
 
 	return nil

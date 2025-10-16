@@ -5,15 +5,20 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/madhu72/artifactsmanager/internal/db/models"
+	"github.com/madhu72/artifactsmanager/internal/db/repositories"
 	"github.com/madhu72/artifactsmanager/internal/services"
 )
 
 type GroupHandler struct {
 	groupService *services.GroupService
+	userRepo     *repositories.UserRepository
 }
 
-func NewGroupHandler(groupService *services.GroupService) *GroupHandler {
-	return &GroupHandler{groupService: groupService}
+func NewGroupHandler(groupService *services.GroupService, userRepo *repositories.UserRepository) *GroupHandler {
+	return &GroupHandler{
+		groupService: groupService,
+		userRepo:     userRepo,
+	}
 }
 
 // CreateGroup handles group creation
@@ -119,7 +124,7 @@ func (h *GroupHandler) GetUserGroups(c *gin.Context) {
 	})
 }
 
-// AddMember adds a member to a group
+// AddMember adds a member to a group by email
 func (h *GroupHandler) AddMember(c *gin.Context) {
 	groupID := c.Param("id")
 	userID, exists := c.Get("userID")
@@ -129,19 +134,33 @@ func (h *GroupHandler) AddMember(c *gin.Context) {
 	}
 
 	var req struct {
-		UserID string `json:"user_id" binding:"required"`
+		Email string `json:"email" binding:"required"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	if err := h.groupService.AddMember(groupID, req.UserID, userID.(string)); err != nil {
+	// Lookup user by email
+	targetUser, err := h.userRepo.GetByEmail(req.Email)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "User with that email not found"})
+		return
+	}
+
+	if err := h.groupService.AddMember(groupID, targetUser.ID, userID.(string)); err != nil {
 		c.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"message": "Member added successfully"})
+	c.JSON(http.StatusOK, gin.H{
+		"message": "Member added successfully",
+		"member": gin.H{
+			"id":       targetUser.ID,
+			"email":    targetUser.Email,
+			"username": targetUser.Username,
+		},
+	})
 }
 
 // RemoveMember removes a member from a group

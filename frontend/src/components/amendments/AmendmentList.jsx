@@ -1,15 +1,42 @@
 import { useState, useEffect } from 'react';
 import amendmentService from '../../services/amendmentService';
+import ConfirmDialog from '../common/ConfirmDialog';
+import AmendmentDetail from './AmendmentDetail';
+import { getUserInfoBatch, getDisplayName } from '../../utils/userUtils';
 
-const AmendmentList = ({ artifactId, isCreator, currentUserId }) => {
+const AmendmentList = ({ artifactId, isCreator, currentUserId, currentArtifact }) => {
   const [amendments, setAmendments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [processingId, setProcessingId] = useState(null);
+  const [confirmDialog, setConfirmDialog] = useState({ isOpen: false, type: null, amendmentId: null });
+  const [selectedAmendment, setSelectedAmendment] = useState(null);
+  const [showDetailModal, setShowDetailModal] = useState(false);
+  const [userNames, setUserNames] = useState(new Map());
 
   useEffect(() => {
     loadAmendments();
   }, [artifactId]);
+
+  useEffect(() => {
+    if (amendments && amendments.length > 0) {
+      // Collect all unique user IDs from amendments
+      const userIds = new Set();
+      amendments.forEach(amendment => {
+        if (amendment.proposer_id) userIds.add(amendment.proposer_id);
+        if (amendment.reviewed_by) userIds.add(amendment.reviewed_by);
+      });
+
+      // Fetch user information
+      getUserInfoBatch([...userIds]).then(usersMap => {
+        const namesMap = new Map();
+        usersMap.forEach((userInfo, userId) => {
+          namesMap.set(userId, getDisplayName(userInfo));
+        });
+        setUserNames(namesMap);
+      });
+    }
+  }, [amendments]);
 
   const loadAmendments = async () => {
     try {
@@ -23,50 +50,69 @@ const AmendmentList = ({ artifactId, isCreator, currentUserId }) => {
     }
   };
 
-  const handleApprove = async (amendmentId) => {
-    if (!confirm('Are you sure you want to approve this amendment? This will update the artifact to the new version and add a block to the blockchain.')) {
-      return;
-    }
+  const openApproveDialog = (amendmentId) => {
+    setConfirmDialog({ isOpen: true, type: 'approve', amendmentId });
+  };
 
+  const openRejectDialog = (amendmentId) => {
+    setConfirmDialog({ isOpen: true, type: 'reject', amendmentId });
+  };
+
+  const openDeleteDialog = (amendmentId) => {
+    setConfirmDialog({ isOpen: true, type: 'delete', amendmentId });
+  };
+
+  const closeConfirmDialog = () => {
+    setConfirmDialog({ isOpen: false, type: null, amendmentId: null });
+  };
+
+  const openAmendmentDetail = (amendment) => {
+    setSelectedAmendment(amendment);
+    setShowDetailModal(true);
+  };
+
+  const closeAmendmentDetail = () => {
+    setSelectedAmendment(null);
+    setShowDetailModal(false);
+  };
+
+  const handleApprove = async () => {
+    const amendmentId = confirmDialog.amendmentId;
     setProcessingId(amendmentId);
     try {
       await amendmentService.approveAmendment(artifactId, amendmentId);
       await loadAmendments(); // Reload list
-      alert('Amendment approved successfully! The artifact has been updated.');
+      setError(''); // Clear any previous errors
     } catch (err) {
-      alert(err.response?.data?.error || 'Failed to approve amendment');
+      setError(err.response?.data?.error || 'Failed to approve amendment');
     } finally {
       setProcessingId(null);
     }
   };
 
-  const handleReject = async (amendmentId) => {
-    if (!confirm('Are you sure you want to reject this amendment?')) {
-      return;
-    }
-
+  const handleReject = async () => {
+    const amendmentId = confirmDialog.amendmentId;
     setProcessingId(amendmentId);
     try {
       await amendmentService.rejectAmendment(artifactId, amendmentId);
       await loadAmendments(); // Reload list
+      setError(''); // Clear any previous errors
     } catch (err) {
-      alert(err.response?.data?.error || 'Failed to reject amendment');
+      setError(err.response?.data?.error || 'Failed to reject amendment');
     } finally {
       setProcessingId(null);
     }
   };
 
-  const handleDelete = async (amendmentId) => {
-    if (!confirm('Are you sure you want to delete this amendment proposal?')) {
-      return;
-    }
-
+  const handleDelete = async () => {
+    const amendmentId = confirmDialog.amendmentId;
     setProcessingId(amendmentId);
     try {
       await amendmentService.deleteAmendment(artifactId, amendmentId);
       await loadAmendments(); // Reload list
+      setError(''); // Clear any previous errors
     } catch (err) {
-      alert(err.response?.data?.error || 'Failed to delete amendment');
+      setError(err.response?.data?.error || 'Failed to delete amendment');
     } finally {
       setProcessingId(null);
     }
@@ -135,12 +181,16 @@ const AmendmentList = ({ artifactId, isCreator, currentUserId }) => {
                 </div>
                 <p className="text-gray-600 mb-2">{amendment.description}</p>
                 <div className="text-sm text-gray-500 space-y-1">
-                  <p>Proposed by: {amendment.proposer_id}</p>
+                  <p>
+                    Proposed by: <span className="font-medium">{userNames.get(amendment.proposer_id) || 'Loading...'}</span>
+                  </p>
                   <p>Proposed: {formatDate(amendment.created_at)}</p>
                   {amendment.reviewed_at && (
                     <>
                       <p>Reviewed: {formatDate(amendment.reviewed_at)}</p>
-                      <p>Reviewed by: {amendment.reviewed_by}</p>
+                      <p>
+                        Reviewed by: <span className="font-medium">{userNames.get(amendment.reviewed_by) || 'Loading...'}</span>
+                      </p>
                     </>
                   )}
                 </div>
@@ -148,24 +198,25 @@ const AmendmentList = ({ artifactId, isCreator, currentUserId }) => {
             </div>
 
             <div className="flex items-center justify-between pt-3 border-t border-gray-200">
-              <div className="text-sm text-gray-500">
-                <span className="font-mono bg-gray-100 px-2 py-1 rounded">
-                  Hash: {amendment.file_hash.substring(0, 16)}...
-                </span>
-              </div>
+              <button
+                onClick={() => openAmendmentDetail(amendment)}
+                className="text-sm text-blue-600 hover:text-blue-800 hover:underline font-medium"
+              >
+                View Details & Discussion →
+              </button>
 
               <div className="flex space-x-2">
                 {amendment.status === 'PENDING' && isCreator && (
                   <>
                     <button
-                      onClick={() => handleApprove(amendment.id)}
+                      onClick={() => openApproveDialog(amendment.id)}
                       disabled={processingId === amendment.id}
                       className="px-3 py-1 text-sm bg-green-600 text-white rounded hover:bg-green-700 disabled:bg-gray-400"
                     >
                       {processingId === amendment.id ? 'Processing...' : 'Approve'}
                     </button>
                     <button
-                      onClick={() => handleReject(amendment.id)}
+                      onClick={() => openRejectDialog(amendment.id)}
                       disabled={processingId === amendment.id}
                       className="px-3 py-1 text-sm bg-red-600 text-white rounded hover:bg-red-700 disabled:bg-gray-400"
                     >
@@ -177,7 +228,7 @@ const AmendmentList = ({ artifactId, isCreator, currentUserId }) => {
                   amendment.proposer_id === currentUserId &&
                   !isCreator && (
                     <button
-                      onClick={() => handleDelete(amendment.id)}
+                      onClick={() => openDeleteDialog(amendment.id)}
                       disabled={processingId === amendment.id}
                       className="px-3 py-1 text-sm border border-red-600 text-red-600 rounded hover:bg-red-50 disabled:bg-gray-100"
                     >
@@ -189,6 +240,52 @@ const AmendmentList = ({ artifactId, isCreator, currentUserId }) => {
           </div>
         ))}
       </div>
+
+      <ConfirmDialog
+        isOpen={confirmDialog.isOpen}
+        onClose={closeConfirmDialog}
+        onConfirm={
+          confirmDialog.type === 'approve'
+            ? handleApprove
+            : confirmDialog.type === 'reject'
+            ? handleReject
+            : handleDelete
+        }
+        title={
+          confirmDialog.type === 'approve'
+            ? 'Approve Amendment'
+            : confirmDialog.type === 'reject'
+            ? 'Reject Amendment'
+            : 'Delete Amendment'
+        }
+        message={
+          confirmDialog.type === 'approve'
+            ? 'Are you sure you want to approve this amendment? This will update the artifact to the new version and add a block to the blockchain.'
+            : confirmDialog.type === 'reject'
+            ? 'Are you sure you want to reject this amendment?'
+            : 'Are you sure you want to delete this amendment proposal?'
+        }
+        confirmText={
+          confirmDialog.type === 'approve'
+            ? 'Approve'
+            : confirmDialog.type === 'reject'
+            ? 'Reject'
+            : 'Delete'
+        }
+        confirmButtonClass={
+          confirmDialog.type === 'approve'
+            ? 'bg-green-600 hover:bg-green-700'
+            : 'bg-red-600 hover:bg-red-700'
+        }
+        type={confirmDialog.type === 'approve' ? 'warning' : 'danger'}
+      />
+
+      <AmendmentDetail
+        amendment={selectedAmendment}
+        isOpen={showDetailModal}
+        onClose={closeAmendmentDetail}
+        currentArtifact={currentArtifact}
+      />
     </div>
   );
 };

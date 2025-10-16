@@ -31,9 +31,9 @@ const groupService = {
     return response.data;
   },
 
-  // Add a member to a group
-  addMember: async (id, userId) => {
-    const response = await api.post(`/groups/${id}/members`, { user_id: userId });
+  // Add a member to a group by email
+  addMember: async (id, email) => {
+    const response = await api.post(`/groups/${id}/members`, { email: email });
     return response.data;
   },
 

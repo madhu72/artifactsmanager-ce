@@ -138,3 +138,24 @@ func (h *AmendmentHandler) DeleteAmendment(c *gin.Context) {
 
 	c.JSON(http.StatusOK, gin.H{"message": "Amendment deleted successfully"})
 }
+
+// DownloadAmendment handles downloading an amendment file
+func (h *AmendmentHandler) DownloadAmendment(c *gin.Context) {
+	amendmentID := c.Param("amendment_id")
+
+	amendment, filePath, fileName, err := h.amendmentService.GetAmendmentFile(amendmentID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+		return
+	}
+
+	// Set headers for file download
+	c.Header("Content-Description", "File Transfer")
+	c.Header("Content-Transfer-Encoding", "binary")
+	c.Header("Content-Disposition", "attachment; filename="+fileName)
+	c.Header("Content-Type", "application/octet-stream")
+	c.Header("X-Amendment-ID", amendment.ID)
+	c.Header("X-Amendment-Hash", amendment.FileHash)
+
+	c.File(filePath)
+}

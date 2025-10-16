@@ -44,6 +44,14 @@ const amendmentService = {
   deleteAmendment: async (artifactId, amendmentId) => {
     const response = await api.delete(`/artifacts/${artifactId}/amendments/${amendmentId}`);
     return response.data;
+  },
+
+  // Download amendment file
+  downloadAmendment: async (artifactId, amendmentId) => {
+    const response = await api.get(`/artifacts/${artifactId}/amendments/${amendmentId}/download`, {
+      responseType: 'blob'
+    });
+    return response;
   }
 };
 

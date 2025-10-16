@@ -238,3 +238,22 @@ func (s *AmendmentService) DeleteAmendment(amendmentID, userID string) error {
 
 	return nil
 }
+
+// GetAmendmentFile retrieves the file path for an amendment
+func (s *AmendmentService) GetAmendmentFile(amendmentID string) (*models.Amendment, string, string, error) {
+	amendment, err := s.amendmentRepo.GetByID(amendmentID)
+	if err != nil {
+		return nil, "", "", fmt.Errorf("amendment not found: %w", err)
+	}
+
+	// Get artifact to get the filename
+	artifact, err := s.artifactRepo.GetByID(amendment.ArtifactID)
+	if err != nil {
+		return nil, "", "", fmt.Errorf("artifact not found: %w", err)
+	}
+
+	// Generate filename for download (e.g., "document_v2_amendment.pdf")
+	fileName := fmt.Sprintf("%s_v%d_amendment", artifact.Name, artifact.CurrentVersion+1)
+
+	return amendment, amendment.FilePath, fileName, nil
+}

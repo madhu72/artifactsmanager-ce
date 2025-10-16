@@ -69,7 +69,7 @@ func main() {
 	authService := services.NewAuthService(userRepo, config.JWT.Secret, tokenDuration, refreshDuration)
 	blockchainService := services.NewBlockchainService(blockchainRepo, config.Blockchain.Difficulty)
 	artifactService := services.NewArtifactService(artifactRepo, blockchainService, fileStorage)
-	permissionService := services.NewPermissionService(permissionRepo, artifactRepo)
+	permissionService := services.NewPermissionService(permissionRepo, artifactRepo, blockchainService)
 	amendmentService := services.NewAmendmentService(amendmentRepo, artifactRepo, fileStorage, blockchainService, permissionService)
 	groupService := services.NewGroupService(groupRepo, userRepo)
 	commentService := services.NewCommentService(commentRepo, userRepo)
@@ -80,7 +80,7 @@ func main() {
 	artifactHandler := handlers.NewArtifactHandler(artifactService, blockchainService)
 	permissionHandler := handlers.NewPermissionHandler(permissionService, userRepo)
 	amendmentHandler := handlers.NewAmendmentHandler(amendmentService)
-	groupHandler := handlers.NewGroupHandler(groupService)
+	groupHandler := handlers.NewGroupHandler(groupService, userRepo)
 	commentHandler := handlers.NewCommentHandler(commentService)
 	reactionHandler := handlers.NewReactionHandler(reactionService)
 

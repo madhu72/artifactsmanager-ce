@@ -4,6 +4,8 @@ import { useAuth } from '../../context/AuthContext';
 import Layout from '../common/Layout';
 import groupService from '../../services/groupService';
 import GroupForm from './GroupForm';
+import ConfirmDialog from '../common/ConfirmDialog';
+import { getUserInfoBatch, getDisplayName } from '../../utils/userUtils';
 
 const GroupDetail = () => {
   const { id } = useParams();
@@ -15,10 +17,24 @@ const GroupDetail = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [newMemberEmail, setNewMemberEmail] = useState('');
   const [addingMember, setAddingMember] = useState(false);
+  const [confirmDialog, setConfirmDialog] = useState({ isOpen: false, type: null, memberId: null });
+  const [memberNames, setMemberNames] = useState(new Map());
 
   useEffect(() => {
     loadGroup();
   }, [id]);
+
+  useEffect(() => {
+    if (group && group.members && group.members.length > 0) {
+      getUserInfoBatch(group.members).then(usersMap => {
+        const namesMap = new Map();
+        usersMap.forEach((userInfo, userId) => {
+          namesMap.set(userId, getDisplayName(userInfo));
+        });
+        setMemberNames(namesMap);
+      });
+    }
+  }, [group]);
 
   const loadGroup = async () => {
     try {
@@ -39,18 +55,20 @@ const GroupDetail = () => {
       setIsEditing(false);
       await loadGroup();
     } catch (err) {
-      alert(err.response?.data?.error || 'Failed to update group');
+      setError(err.response?.data?.error || 'Failed to update group');
     }
   };
 
-  const handleDelete = async () => {
-    if (!confirm('Are you sure you want to delete this group?')) return;
+  const openDeleteDialog = () => {
+    setConfirmDialog({ isOpen: true, type: 'delete', memberId: null });
+  };
 
+  const handleDelete = async () => {
     try {
       await groupService.deleteGroup(id);
       navigate('/groups');
     } catch (err) {
-      alert(err.response?.data?.error || 'Failed to delete group');
+      setError(err.response?.data?.error || 'Failed to delete group');
     }
   };
 
@@ -66,20 +84,22 @@ const GroupDetail = () => {
       setNewMemberEmail('');
       await loadGroup();
     } catch (err) {
-      alert(err.response?.data?.error || 'Failed to add member');
+      setError(err.response?.data?.error || 'Failed to add member');
     } finally {
       setAddingMember(false);
     }
   };
 
-  const handleRemoveMember = async (memberId) => {
-    if (!confirm('Are you sure you want to remove this member?')) return;
+  const openRemoveMemberDialog = (memberId) => {
+    setConfirmDialog({ isOpen: true, type: 'removeMember', memberId });
+  };
 
+  const handleRemoveMember = async () => {
     try {
-      await groupService.removeMember(id, memberId);
+      await groupService.removeMember(id, confirmDialog.memberId);
       await loadGroup();
     } catch (err) {
-      alert(err.response?.data?.error || 'Failed to remove member');
+      setError(err.response?.data?.error || 'Failed to remove member');
     }
   };
 
@@ -149,7 +169,7 @@ const GroupDetail = () => {
                     Edit
                   </button>
                   <button
-                    onClick={handleDelete}
+                    onClick={openDeleteDialog}
                     className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700"
                   >
                     Delete
@@ -181,14 +201,14 @@ const GroupDetail = () => {
         {isCreator && (
           <form onSubmit={handleAddMember} className="mb-6">
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Add Member (by User ID)
+              Add Member (by Email)
             </label>
             <div className="flex gap-2">
               <input
-                type="text"
+                type="email"
                 value={newMemberEmail}
                 onChange={(e) => setNewMemberEmail(e.target.value)}
-                placeholder="Enter user ID"
+                placeholder="Enter user email address"
                 className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
               />
               <button
@@ -211,10 +231,11 @@ const GroupDetail = () => {
               >
                 <div className="flex items-center space-x-3">
                   <div className="w-10 h-10 bg-indigo-600 rounded-full flex items-center justify-center text-white font-semibold">
-                    {memberId.substring(0, 2).toUpperCase()}
+                    {(memberNames.get(memberId) || memberId).substring(0, 2).toUpperCase()}
                   </div>
                   <div>
-                    <p className="font-medium">{memberId}</p>
+                    <p className="font-medium">{memberNames.get(memberId) || 'Loading...'}</p>
+                    <p className="font-mono text-xs text-gray-500">{memberId}</p>
                     {memberId === group.creator_id && (
                       <span className="text-xs text-indigo-600 font-semibold">Creator</span>
                     )}
@@ -222,7 +243,7 @@ const GroupDetail = () => {
                 </div>
                 {isCreator && memberId !== group.creator_id && (
                   <button
-                    onClick={() => handleRemoveMember(memberId)}
+                    onClick={() => openRemoveMemberDialog(memberId)}
                     className="text-red-600 hover:text-red-800 text-sm"
                   >
                     Remove
@@ -236,6 +257,32 @@ const GroupDetail = () => {
         </div>
       </div>
       </div>
+
+      {/* Confirm Dialog for Delete Group */}
+      <ConfirmDialog
+        isOpen={confirmDialog.isOpen && confirmDialog.type === 'delete'}
+        onClose={() => setConfirmDialog({ isOpen: false, type: null, memberId: null })}
+        onConfirm={handleDelete}
+        title="Delete Group"
+        message="Are you sure you want to delete this group? This action cannot be undone."
+        confirmText="Delete"
+        cancelText="Cancel"
+        confirmButtonClass="bg-red-600 hover:bg-red-700"
+        type="danger"
+      />
+
+      {/* Confirm Dialog for Remove Member */}
+      <ConfirmDialog
+        isOpen={confirmDialog.isOpen && confirmDialog.type === 'removeMember'}
+        onClose={() => setConfirmDialog({ isOpen: false, type: null, memberId: null })}
+        onConfirm={handleRemoveMember}
+        title="Remove Member"
+        message="Are you sure you want to remove this member from the group?"
+        confirmText="Remove"
+        cancelText="Cancel"
+        confirmButtonClass="bg-red-600 hover:bg-red-700"
+        type="danger"
+      />
     </Layout>
   );
 };

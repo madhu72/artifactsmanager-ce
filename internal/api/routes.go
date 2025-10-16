@@ -37,6 +37,9 @@ func SetupRoutes(router *gin.Engine, config *utils.Config, authHandler *handlers
 			protected.PUT("/auth/profile", authHandler.UpdateProfile)
 			protected.POST("/auth/change-password", authHandler.ChangePassword)
 
+			// User routes
+			protected.GET("/users/:id", authHandler.GetUser)
+
 			// Artifact routes
 			artifacts := protected.Group("/artifacts")
 			{
@@ -70,6 +73,7 @@ func SetupRoutes(router *gin.Engine, config *utils.Config, authHandler *handlers
 				artifacts.POST("/:id/amendments", amendmentHandler.ProposeAmendment)
 				artifacts.GET("/:id/amendments", amendmentHandler.GetAmendments)
 				artifacts.GET("/:id/amendments/:amendment_id", amendmentHandler.GetAmendment)
+				artifacts.GET("/:id/amendments/:amendment_id/download", amendmentHandler.DownloadAmendment)
 				artifacts.POST("/:id/amendments/:amendment_id/approve", amendmentHandler.ApproveAmendment)
 				artifacts.POST("/:id/amendments/:amendment_id/reject", amendmentHandler.RejectAmendment)
 				artifacts.DELETE("/:id/amendments/:amendment_id", amendmentHandler.DeleteAmendment)

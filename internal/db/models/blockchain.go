@@ -42,5 +42,6 @@ const (
 	ActionCreate  = "CREATE"
 	ActionUpdate  = "UPDATE"
 	ActionShare   = "SHARE"
+	ActionRevoke  = "REVOKE"
 	ActionComment = "COMMENT"
 )

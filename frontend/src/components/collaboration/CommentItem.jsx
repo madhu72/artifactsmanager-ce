@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import commentService from '../../services/commentService';
+import ConfirmDialog from '../common/ConfirmDialog';
 
 const CommentItem = ({ comment, artifactId, onUpdate, onDelete, level = 0 }) => {
   const { user } = useAuth();
@@ -11,6 +12,8 @@ const CommentItem = ({ comment, artifactId, onUpdate, onDelete, level = 0 }) => 
   const [replies, setReplies] = useState([]);
   const [showReplies, setShowReplies] = useState(false);
   const [loadingReplies, setLoadingReplies] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [error, setError] = useState('');
 
   const isOwner = user?.id === comment.user_id;
   const maxLevel = 3; // Maximum nesting level
@@ -22,6 +25,7 @@ const CommentItem = ({ comment, artifactId, onUpdate, onDelete, level = 0 }) => 
 
   const handleEdit = async () => {
     try {
+      setError('');
       await commentService.updateComment(artifactId, comment.id, {
         content: editContent,
       });
@@ -29,19 +33,18 @@ const CommentItem = ({ comment, artifactId, onUpdate, onDelete, level = 0 }) => 
       onUpdate();
     } catch (err) {
       console.error('Failed to update comment:', err);
-      alert('Failed to update comment');
+      setError('Failed to update comment. Please try again.');
     }
   };
 
   const handleDelete = async () => {
-    if (!confirm('Are you sure you want to delete this comment?')) return;
-
     try {
+      setError('');
       await commentService.deleteComment(artifactId, comment.id);
       onDelete();
     } catch (err) {
       console.error('Failed to delete comment:', err);
-      alert('Failed to delete comment');
+      setError('Failed to delete comment. Please try again.');
     }
   };
 
@@ -49,6 +52,7 @@ const CommentItem = ({ comment, artifactId, onUpdate, onDelete, level = 0 }) => 
     if (!replyContent.trim()) return;
 
     try {
+      setError('');
       await commentService.createComment(artifactId, {
         content: replyContent,
         parent_id: comment.id,
@@ -59,7 +63,7 @@ const CommentItem = ({ comment, artifactId, onUpdate, onDelete, level = 0 }) => 
       setShowReplies(true);
     } catch (err) {
       console.error('Failed to create reply:', err);
-      alert('Failed to create reply');
+      setError('Failed to create reply. Please try again.');
     }
   };
 
@@ -85,6 +89,11 @@ const CommentItem = ({ comment, artifactId, onUpdate, onDelete, level = 0 }) => 
   return (
     <div className={`${level > 0 ? 'ml-8 mt-3' : 'mt-4'} border-l-2 border-gray-200 pl-4`}>
       <div className="bg-gray-50 rounded-lg p-4">
+        {error && (
+          <div className="mb-3 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
+            {error}
+          </div>
+        )}
         <div className="flex items-start justify-between">
           <div className="flex-1">
             <div className="flex items-center space-x-2">
@@ -135,7 +144,7 @@ const CommentItem = ({ comment, artifactId, onUpdate, onDelete, level = 0 }) => 
                 Edit
               </button>
               <button
-                onClick={handleDelete}
+                onClick={() => setShowDeleteConfirm(true)}
                 className="text-red-600 hover:text-red-800 text-sm"
               >
                 Delete
@@ -216,6 +225,18 @@ const CommentItem = ({ comment, artifactId, onUpdate, onDelete, level = 0 }) => 
           )}
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={showDeleteConfirm}
+        onClose={() => setShowDeleteConfirm(false)}
+        onConfirm={handleDelete}
+        title="Delete Comment"
+        message="Are you sure you want to delete this comment?"
+        confirmText="Delete"
+        cancelText="Cancel"
+        confirmButtonClass="bg-red-600 hover:bg-red-700"
+        type="danger"
+      />
     </div>
   );
 };

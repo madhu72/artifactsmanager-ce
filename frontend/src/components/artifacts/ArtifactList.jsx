@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import artifactService from '../../services/artifactService';
+import ConfirmDialog from '../common/ConfirmDialog';
 
 const ArtifactList = () => {
   const [artifacts, setArtifacts] = useState([]);
@@ -8,6 +9,7 @@ const ArtifactList = () => {
   const [error, setError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState('');
+  const [confirmDialog, setConfirmDialog] = useState({ isOpen: false, artifactId: null });
 
   useEffect(() => {
     fetchArtifacts();
@@ -30,17 +32,19 @@ const ArtifactList = () => {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!confirm('Are you sure you want to delete this artifact?')) {
-      return;
-    }
-
+  const handleDelete = async () => {
     try {
-      await artifactService.deleteArtifact(id);
-      setArtifacts(artifacts.filter((a) => a.id !== id));
+      await artifactService.deleteArtifact(confirmDialog.artifactId);
+      setArtifacts(artifacts.filter((a) => a.id !== confirmDialog.artifactId));
+      setConfirmDialog({ isOpen: false, artifactId: null });
     } catch (err) {
-      alert(err.response?.data?.error || 'Failed to delete artifact');
+      setError(err.response?.data?.error || 'Failed to delete artifact');
+      setConfirmDialog({ isOpen: false, artifactId: null });
     }
+  };
+
+  const openDeleteDialog = (artifactId) => {
+    setConfirmDialog({ isOpen: true, artifactId });
   };
 
   const formatDate = (timestamp) => {
@@ -191,7 +195,7 @@ const ArtifactList = () => {
                     View
                   </Link>
                   <button
-                    onClick={() => handleDelete(artifact.id)}
+                    onClick={() => openDeleteDialog(artifact.id)}
                     className="bg-red-100 text-red-700 py-2 px-3 rounded hover:bg-red-200 text-sm"
                   >
                     Delete
@@ -202,6 +206,17 @@ const ArtifactList = () => {
           ))}
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={confirmDialog.isOpen}
+        onClose={() => setConfirmDialog({ isOpen: false, artifactId: null })}
+        onConfirm={handleDelete}
+        title="Delete Artifact"
+        message="Are you sure you want to delete this artifact? This action cannot be undone and will permanently remove the artifact and all its versions from the blockchain."
+        confirmText="Delete"
+        cancelText="Cancel"
+        type="danger"
+      />
     </div>
   );
 };
