@@ -5,10 +5,10 @@ import (
 	"mime/multipart"
 	"time"
 
-	"github.com/madhu72/artifactsmanager/internal/db/models"
-	"github.com/madhu72/artifactsmanager/internal/db/repositories"
-	"github.com/madhu72/artifactsmanager/internal/storage"
-	"github.com/madhu72/artifactsmanager/pkg/utils"
+	"github.com/madhu72/artifactsmanager-core/models"
+	"github.com/madhu72/artifactsmanager-ce/internal/db/repositories"
+	"github.com/madhu72/artifactsmanager-ce/internal/storage"
+	"github.com/madhu72/artifactsmanager-ce/pkg/utils"
 )
 
 type ArtifactService struct {

@@ -7,13 +7,13 @@ import (
 	"syscall"
 
 	"github.com/gin-gonic/gin"
-	"github.com/madhu72/artifactsmanager/internal/api"
-	"github.com/madhu72/artifactsmanager/internal/api/handlers"
-	"github.com/madhu72/artifactsmanager/internal/db"
-	"github.com/madhu72/artifactsmanager/internal/db/repositories"
-	"github.com/madhu72/artifactsmanager/internal/services"
-	"github.com/madhu72/artifactsmanager/internal/storage"
-	"github.com/madhu72/artifactsmanager/pkg/utils"
+	"github.com/madhu72/artifactsmanager-ce/internal/api"
+	"github.com/madhu72/artifactsmanager-ce/internal/api/handlers"
+	"github.com/madhu72/artifactsmanager-ce/internal/db"
+	"github.com/madhu72/artifactsmanager-ce/internal/db/repositories"
+	"github.com/madhu72/artifactsmanager-ce/internal/services"
+	"github.com/madhu72/artifactsmanager-ce/internal/storage"
+	"github.com/madhu72/artifactsmanager-ce/pkg/utils"
 )
 
 func main() {

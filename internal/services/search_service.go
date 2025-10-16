@@ -8,7 +8,7 @@ import (
 	"github.com/blevesearch/bleve/v2/mapping"
 	"github.com/blevesearch/bleve/v2/search"
 	"github.com/blevesearch/bleve/v2/search/query"
-	"github.com/madhu72/artifactsmanager/internal/db/models"
+	"github.com/madhu72/artifactsmanager-core/models"
 )
 
 // ArtifactDocument represents an artifact document for indexing

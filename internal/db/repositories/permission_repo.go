@@ -6,8 +6,8 @@ import (
 	"time"
 
 	"github.com/dgraph-io/badger/v4"
-	"github.com/madhu72/artifactsmanager/internal/db"
-	"github.com/madhu72/artifactsmanager/internal/db/models"
+	"github.com/madhu72/artifactsmanager-ce/internal/db"
+	"github.com/madhu72/artifactsmanager-core/models"
 )
 
 type PermissionRepository struct {

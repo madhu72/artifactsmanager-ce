@@ -3,9 +3,9 @@ package services
 import (
 	"fmt"
 
-	"github.com/madhu72/artifactsmanager/internal/blockchain"
-	"github.com/madhu72/artifactsmanager/internal/db/models"
-	"github.com/madhu72/artifactsmanager/internal/db/repositories"
+	"github.com/madhu72/artifactsmanager-core/blockchain"
+	"github.com/madhu72/artifactsmanager-core/models"
+	"github.com/madhu72/artifactsmanager-ce/internal/db/repositories"
 )
 
 type BlockchainService struct {
