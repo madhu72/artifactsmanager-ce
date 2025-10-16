@@ -21,6 +21,16 @@ const permissionService = {
     return response.data;
   },
 
+  // Share artifact with group
+  shareWithGroup: async (artifactId, groupId, permission, expiresAt = null) => {
+    const response = await api.post(`/artifacts/${artifactId}/share-with-group`, {
+      group_id: groupId,
+      permission,
+      expires_at: expiresAt
+    });
+    return response.data;
+  },
+
   // Get all permissions for an artifact
   getArtifactPermissions: async (artifactId) => {
     const response = await api.get(`/artifacts/${artifactId}/permissions`);

@@ -65,6 +65,7 @@ func SetupRoutes(router *gin.Engine, config *utils.Config, authHandler *handlers
 				// Permission/Sharing routes
 				artifacts.POST("/:id/share", permissionHandler.ShareArtifact)
 				artifacts.POST("/:id/share-by-email", permissionHandler.ShareArtifactByEmail)
+				artifacts.POST("/:id/share-with-group", permissionHandler.ShareArtifactWithGroup)
 				artifacts.GET("/:id/permissions", permissionHandler.GetArtifactPermissions)
 				artifacts.DELETE("/:id/permissions/:user_id", permissionHandler.RevokePermission)
 				artifacts.GET("/:id/check-permission", permissionHandler.CheckPermission)

@@ -13,17 +13,20 @@ type PermissionService struct {
 	permissionRepo *repositories.PermissionRepository
 	artifactRepo   *repositories.ArtifactRepository
 	blockchainSvc  *BlockchainService
+	groupRepo      *repositories.GroupRepository
 }
 
 func NewPermissionService(
 	permissionRepo *repositories.PermissionRepository,
 	artifactRepo *repositories.ArtifactRepository,
 	blockchainSvc *BlockchainService,
+	groupRepo *repositories.GroupRepository,
 ) *PermissionService {
 	return &PermissionService{
 		permissionRepo: permissionRepo,
 		artifactRepo:   artifactRepo,
 		blockchainSvc:  blockchainSvc,
+		groupRepo:      groupRepo,
 	}
 }
 
@@ -227,4 +230,59 @@ func (s *PermissionService) GetSharedArtifacts(userID string) ([]*models.Artifac
 	}
 
 	return artifacts, nil
+}
+
+// ShareWithGroup grants permissions to all members of a group
+func (s *PermissionService) ShareWithGroup(artifactID, groupID, grantedBy, permissionType string, expiresAt int64) (int, error) {
+	// Verify artifact exists
+	artifact, err := s.artifactRepo.GetByID(artifactID)
+	if err != nil {
+		return 0, fmt.Errorf("artifact not found: %w", err)
+	}
+
+	// Verify grantor is the creator
+	if artifact.CreatorID != grantedBy {
+		return 0, fmt.Errorf("only creator can grant permissions")
+	}
+
+	// Get group
+	group, err := s.groupRepo.GetByID(groupID)
+	if err != nil {
+		return 0, fmt.Errorf("group not found: %w", err)
+	}
+
+	// Grant permission to each group member
+	successCount := 0
+	for _, memberID := range group.Members {
+		// Skip if member is the creator (they already have all permissions)
+		if memberID == artifact.CreatorID {
+			continue
+		}
+
+		_, err := s.GrantPermission(artifactID, memberID, grantedBy, permissionType, expiresAt)
+		if err != nil {
+			// Log error but continue with other members
+			fmt.Printf("Warning: Failed to grant permission to user %s: %v\n", memberID, err)
+			continue
+		}
+		successCount++
+	}
+
+	// Add blockchain block for group sharing action
+	blockMetadata := map[string]interface{}{
+		"shared_with_group": groupID,
+		"group_name":        group.Name,
+		"permission":        permissionType,
+		"granted_by":        grantedBy,
+		"members_count":     len(group.Members),
+		"success_count":     successCount,
+	}
+
+	_, err = s.blockchainSvc.AddBlock(artifactID, models.ActionShare, grantedBy, artifact.CurrentHash, "", blockMetadata)
+	if err != nil {
+		// Log error but don't fail the operation
+		fmt.Printf("Warning: Failed to add blockchain block for group share action: %v\n", err)
+	}
+
+	return successCount, nil
 }

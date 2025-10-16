@@ -130,6 +130,56 @@ func (h *PermissionHandler) ShareArtifactByEmail(c *gin.Context) {
 	})
 }
 
+// ShareArtifactWithGroup grants permission to all members of a group
+func (h *PermissionHandler) ShareArtifactWithGroup(c *gin.Context) {
+	artifactID := c.Param("id")
+	userID, exists := c.Get("userID")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "User not authenticated"})
+		return
+	}
+
+	var input struct {
+		GroupID    string `json:"group_id" binding:"required"`
+		Permission string `json:"permission" binding:"required"`
+		ExpiresAt  int64  `json:"expires_at"`
+	}
+
+	if err := c.ShouldBindJSON(&input); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid input"})
+		return
+	}
+
+	// Validate permission type
+	validPermissions := map[string]bool{
+		"VIEW":           true,
+		"COMMENT":        true,
+		"PROPOSE_CHANGE": true,
+	}
+	if !validPermissions[input.Permission] {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid permission type. Must be VIEW, COMMENT, or PROPOSE_CHANGE"})
+		return
+	}
+
+	// Share with group members
+	successCount, err := h.permissionService.ShareWithGroup(
+		artifactID,
+		input.GroupID,
+		userID.(string),
+		input.Permission,
+		input.ExpiresAt,
+	)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"message":       "Artifact shared with group successfully",
+		"members_count": successCount,
+	})
+}
+
 // GetArtifactPermissions retrieves all permissions for an artifact
 func (h *PermissionHandler) GetArtifactPermissions(c *gin.Context) {
 	artifactID := c.Param("id")

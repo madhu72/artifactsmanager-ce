@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import Layout from '../components/common/Layout';
 import artifactService from '../services/artifactService';
+import permissionService from '../services/permissionService';
 import ShareArtifact from '../components/permissions/ShareArtifact';
 import PermissionManager from '../components/permissions/PermissionManager';
 import ProposeAmendment from '../components/amendments/ProposeAmendment';
@@ -29,6 +30,8 @@ const ArtifactDetail = () => {
   const [shareSuccess, setShareSuccess] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [showVersionCompare, setShowVersionCompare] = useState(false);
+  const [canProposeChanges, setCanProposeChanges] = useState(false);
+  const [canComment, setCanComment] = useState(false);
 
   useEffect(() => {
     fetchArtifact();
@@ -50,10 +53,40 @@ const ArtifactDetail = () => {
       setHistory(historyRes.history || []);
       setBlockchain(chainRes.blockchain);
       setError('');
+
+      // Check user permissions
+      await checkPermissions(artifactRes.artifact);
     } catch (err) {
       setError(err.response?.data?.error || 'Failed to load artifact');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const checkPermissions = async (artifactData) => {
+    const user = JSON.parse(localStorage.getItem('user') || '{}');
+
+    // Creator has all permissions
+    if (artifactData.creator_id === user.id) {
+      setCanProposeChanges(true);
+      setCanComment(true);
+      return;
+    }
+
+    // Check for PROPOSE_CHANGE permission
+    try {
+      const proposeResult = await permissionService.checkPermission(id, 'PROPOSE_CHANGE');
+      setCanProposeChanges(proposeResult.has_permission);
+    } catch (err) {
+      setCanProposeChanges(false);
+    }
+
+    // Check for COMMENT permission
+    try {
+      const commentResult = await permissionService.checkPermission(id, 'COMMENT');
+      setCanComment(commentResult.has_permission);
+    } catch (err) {
+      setCanComment(false);
     }
   };
 
@@ -359,7 +392,7 @@ const ArtifactDetail = () => {
             <div>
               <div className="flex justify-between items-center mb-6">
                 <h3 className="text-lg font-semibold">Amendment Proposals</h3>
-                {artifact.creator_id !== currentUserId && (
+                {canProposeChanges && artifact.creator_id !== currentUserId && (
                   <button
                     onClick={() => setShowAmendmentModal(true)}
                     className="bg-purple-600 text-white px-4 py-2 rounded hover:bg-purple-700"
@@ -381,7 +414,13 @@ const ArtifactDetail = () => {
           {activeTab === 'collaboration' && (
             <div className="space-y-6">
               <ReactionBar artifactId={id} />
-              <CommentThread artifactId={id} />
+              {(canComment || artifact.creator_id === currentUserId) ? (
+                <CommentThread artifactId={id} />
+              ) : (
+                <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg text-yellow-800">
+                  You need COMMENT permission to add comments to this artifact.
+                </div>
+              )}
             </div>
           )}
         </div>
