@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import Layout from '../components/common/Layout';
 import permissionService from '../services/permissionService';
 
 const SharedArtifacts = () => {
@@ -35,16 +36,19 @@ const SharedArtifacts = () => {
 
   if (loading) {
     return (
-      <div className="max-w-6xl mx-auto p-6">
-        <div className="flex justify-center items-center h-64">
-          <div className="text-gray-600">Loading shared artifacts...</div>
+      <Layout>
+        <div className="max-w-6xl mx-auto p-6">
+          <div className="flex justify-center items-center h-64">
+            <div className="text-gray-600">Loading shared artifacts...</div>
+          </div>
         </div>
-      </div>
+      </Layout>
     );
   }
 
   return (
-    <div className="max-w-6xl mx-auto p-6">
+    <Layout>
+      <div className="max-w-6xl mx-auto p-6">
       <div className="mb-6">
         <h1 className="text-3xl font-bold mb-2">Shared with Me</h1>
         <p className="text-gray-600">Artifacts that others have shared with you</p>
@@ -130,7 +134,8 @@ const SharedArtifacts = () => {
           ))}
         </div>
       )}
-    </div>
+      </div>
+    </Layout>
   );
 };
 

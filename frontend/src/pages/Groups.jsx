@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import Layout from '../components/common/Layout';
 import groupService from '../services/groupService';
 import GroupCard from '../components/groups/GroupCard';
 import GroupForm from '../components/groups/GroupForm';
@@ -51,7 +52,8 @@ const Groups = () => {
   }
 
   return (
-    <div className="max-w-7xl mx-auto p-6">
+    <Layout>
+      <div className="max-w-7xl mx-auto p-6">
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-3xl font-bold text-gray-900">Groups</h1>
@@ -111,7 +113,8 @@ const Groups = () => {
           ))}
         </div>
       )}
-    </div>
+      </div>
+    </Layout>
   );
 };
 

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
+import Layout from '../components/common/Layout';
 import artifactService from '../services/artifactService';
 import ShareArtifact from '../components/permissions/ShareArtifact';
 import PermissionManager from '../components/permissions/PermissionManager';
@@ -116,7 +117,8 @@ const ArtifactDetail = () => {
   if (!artifact) return null;
 
   return (
-    <div className="max-w-6xl mx-auto p-6">
+    <Layout>
+      <div className="max-w-6xl mx-auto p-6">
       <div className="mb-6">
         <Link to="/artifacts" className="text-blue-600 hover:underline mb-4 inline-block">
           ← Back to Artifacts
@@ -436,7 +438,8 @@ const ArtifactDetail = () => {
           setActiveTab('amendments');
         }}
       />
-    </div>
+      </div>
+    </Layout>
   );
 };
 

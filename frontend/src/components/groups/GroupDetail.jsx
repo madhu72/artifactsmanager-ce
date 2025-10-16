@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import Layout from '../common/Layout';
 import groupService from '../../services/groupService';
 import GroupForm from './GroupForm';
 
@@ -114,7 +115,8 @@ const GroupDetail = () => {
   const isCreator = user?.id === group.creator_id;
 
   return (
-    <div className="max-w-4xl mx-auto p-6">
+    <Layout>
+      <div className="max-w-4xl mx-auto p-6">
       <div className="mb-6">
         <Link to="/groups" className="text-indigo-600 hover:underline mb-4 inline-block">
           ← Back to Groups
@@ -233,7 +235,8 @@ const GroupDetail = () => {
           )}
         </div>
       </div>
-    </div>
+      </div>
+    </Layout>
   );
 };
 
