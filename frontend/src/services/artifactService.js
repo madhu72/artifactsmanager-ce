@@ -3,11 +3,8 @@ import api from './api';
 const artifactService = {
   // Create a new artifact
   createArtifact: async (formData) => {
-    const response = await api.post('/artifacts', formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    });
+    // Don't set Content-Type explicitly - let axios set it with the boundary for multipart
+    const response = await api.post('/artifacts', formData);
     return response.data;
   },
 
@@ -25,11 +22,8 @@ const artifactService = {
 
   // Update artifact (new version)
   updateArtifact: async (id, formData) => {
-    const response = await api.put(`/artifacts/${id}`, formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    });
+    // Don't set Content-Type explicitly - let axios set it with the boundary for multipart
+    const response = await api.put(`/artifacts/${id}`, formData);
     return response.data;
   },
 

@@ -35,7 +35,7 @@ func AuthMiddleware(jwtSecret string) gin.HandlerFunc {
 		}
 
 		// Store user info in context
-		c.Set("user_id", claims.UserID)
+		c.Set("userID", claims.UserID)
 		c.Set("username", claims.Username)
 		c.Next()
 	}
@@ -43,7 +43,7 @@ func AuthMiddleware(jwtSecret string) gin.HandlerFunc {
 
 // GetUserID retrieves the user ID from context
 func GetUserID(c *gin.Context) string {
-	userID, exists := c.Get("user_id")
+	userID, exists := c.Get("userID")
 	if !exists {
 		return ""
 	}
