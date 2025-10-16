@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/madhu72/artifactsmanager/internal/db/models"
+	"github.com/madhu72/artifactsmanager-core/models"
 )
 
 // CalculateHash generates the hash for a block

@@ -2,9 +2,9 @@ package api
 
 import (
 	"github.com/gin-gonic/gin"
-	"github.com/madhu72/artifactsmanager/internal/api/handlers"
-	"github.com/madhu72/artifactsmanager/internal/api/middleware"
-	"github.com/madhu72/artifactsmanager/pkg/utils"
+	"github.com/madhu72/artifactsmanager-ce/internal/api/handlers"
+	"github.com/madhu72/artifactsmanager-ce/internal/api/middleware"
+	"github.com/madhu72/artifactsmanager-ce/pkg/utils"
 )
 
 func SetupRoutes(router *gin.Engine, config *utils.Config, authHandler *handlers.AuthHandler, artifactHandler *handlers.ArtifactHandler, permissionHandler *handlers.PermissionHandler, amendmentHandler *handlers.AmendmentHandler, groupHandler *handlers.GroupHandler, commentHandler *handlers.CommentHandler, reactionHandler *handlers.ReactionHandler, linkHandler *handlers.ShareableLinkHandler) {

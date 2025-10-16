@@ -3,7 +3,7 @@ package blockchain
 import (
 	"fmt"
 
-	"github.com/madhu72/artifactsmanager/internal/db/models"
+	"github.com/madhu72/artifactsmanager-core/models"
 )
 
 // VerifyChainIntegrity performs a comprehensive integrity check on a blockchain

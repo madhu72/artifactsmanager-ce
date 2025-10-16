@@ -4,8 +4,8 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/madhu72/artifactsmanager/internal/db/repositories"
-	"github.com/madhu72/artifactsmanager/internal/services"
+	"github.com/madhu72/artifactsmanager-ce/internal/db/repositories"
+	"github.com/madhu72/artifactsmanager-ce/internal/services"
 )
 
 type PermissionHandler struct {

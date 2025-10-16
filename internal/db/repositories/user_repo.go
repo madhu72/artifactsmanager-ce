@@ -5,8 +5,8 @@ import (
 	"fmt"
 
 	"github.com/dgraph-io/badger/v4"
-	"github.com/madhu72/artifactsmanager/internal/db"
-	"github.com/madhu72/artifactsmanager/internal/db/models"
+	"github.com/madhu72/artifactsmanager-ce/internal/db"
+	"github.com/madhu72/artifactsmanager-core/models"
 )
 
 type UserRepository struct {
@@ -171,4 +171,39 @@ func (r *UserRepository) GetByEmail(email string) (*models.User, error) {
 	}
 
 	return nil, fmt.Errorf("user not found")
+}
+
+// List retrieves users with pagination
+func (r *UserRepository) List(limit, offset int) ([]*models.User, error) {
+	// Get all users with "user:" prefix
+	results, err := r.db.GetByPrefix([]byte("user:"))
+	if err != nil {
+		return nil, fmt.Errorf("failed to get users: %w", err)
+	}
+
+	var users []*models.User
+	for _, data := range results {
+		var storageUser struct {
+			models.User
+			PasswordHash string `json:"password_hash"`
+		}
+		if err := json.Unmarshal(data, &storageUser); err != nil {
+			continue
+		}
+		// Copy password hash to the user object
+		storageUser.User.PasswordHash = storageUser.PasswordHash
+		users = append(users, &storageUser.User)
+	}
+
+	// Apply pagination
+	if offset >= len(users) {
+		return []*models.User{}, nil
+	}
+
+	end := offset + limit
+	if end > len(users) {
+		end = len(users)
+	}
+
+	return users[offset:end], nil
 }

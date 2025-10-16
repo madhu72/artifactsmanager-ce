@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"github.com/madhu72/artifactsmanager/internal/crypto"
+	"github.com/madhu72/artifactsmanager-ce/internal/crypto"
 )
 
 // AuthMiddleware validates JWT tokens

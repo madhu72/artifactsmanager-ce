@@ -3,7 +3,7 @@ package blockchain
 import (
 	"fmt"
 
-	"github.com/madhu72/artifactsmanager/internal/db/models"
+	"github.com/madhu72/artifactsmanager-core/models"
 )
 
 // NewBlockchain creates a new blockchain with a genesis block
