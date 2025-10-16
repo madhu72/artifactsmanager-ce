@@ -24,3 +24,6 @@ cors:
 blockchain:
   difficulty: 2
   enable_mining: false
+
+search:
+  index_path: ./data/search_index
