@@ -9,6 +9,8 @@ import Artifacts from './pages/Artifacts';
 import ArtifactDetail from './pages/ArtifactDetail';
 import ArtifactUploadPage from './pages/ArtifactUploadPage';
 import SharedArtifacts from './pages/SharedArtifacts';
+import Groups from './pages/Groups';
+import GroupDetail from './components/groups/GroupDetail';
 
 function App() {
   return (
@@ -55,6 +57,22 @@ function App() {
             element={
               <ProtectedRoute>
                 <SharedArtifacts />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/groups"
+            element={
+              <ProtectedRoute>
+                <Groups />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/groups/:id"
+            element={
+              <ProtectedRoute>
+                <GroupDetail />
               </ProtectedRoute>
             }
           />

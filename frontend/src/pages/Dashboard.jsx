@@ -70,6 +70,17 @@ const Dashboard = () => {
               </p>
               <p className="text-xs text-purple-600 font-medium mt-2">View Shared →</p>
             </button>
+
+            <button
+              onClick={() => navigate('/groups')}
+              className="bg-indigo-50 p-6 rounded-lg hover:bg-indigo-100 transition-colors text-left"
+            >
+              <h3 className="font-semibold text-lg mb-2">Groups</h3>
+              <p className="text-gray-600 text-sm">
+                Manage collaboration groups and team members.
+              </p>
+              <p className="text-xs text-indigo-600 font-medium mt-2">View Groups →</p>
+            </button>
           </div>
 
           <div className="mt-8">
