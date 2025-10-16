@@ -13,7 +13,7 @@ const Dashboard = () => {
         <div className="card">
           <h2 className="text-xl font-semibold mb-4">Dashboard</h2>
           <p className="text-gray-600 mb-6">
-            Welcome to your Artifact Manager dashboard. Phase 1 implementation includes user authentication.
+            Welcome to your Artifact Manager dashboard. Manage your digital artifacts with blockchain-based version control and secure sharing.
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
