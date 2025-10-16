@@ -7,7 +7,7 @@ import (
 	"github.com/madhu72/artifactsmanager/pkg/utils"
 )
 
-func SetupRoutes(router *gin.Engine, config *utils.Config, authHandler *handlers.AuthHandler, artifactHandler *handlers.ArtifactHandler, permissionHandler *handlers.PermissionHandler, amendmentHandler *handlers.AmendmentHandler, groupHandler *handlers.GroupHandler, commentHandler *handlers.CommentHandler, reactionHandler *handlers.ReactionHandler) {
+func SetupRoutes(router *gin.Engine, config *utils.Config, authHandler *handlers.AuthHandler, artifactHandler *handlers.ArtifactHandler, permissionHandler *handlers.PermissionHandler, amendmentHandler *handlers.AmendmentHandler, groupHandler *handlers.GroupHandler, commentHandler *handlers.CommentHandler, reactionHandler *handlers.ReactionHandler, linkHandler *handlers.ShareableLinkHandler) {
 	// Apply global middleware
 	router.Use(middleware.CORSMiddleware(config.CORS.AllowedOrigins))
 	router.Use(middleware.LoggerMiddleware())
@@ -16,6 +16,10 @@ func SetupRoutes(router *gin.Engine, config *utils.Config, authHandler *handlers
 	router.GET("/health", func(c *gin.Context) {
 		c.JSON(200, gin.H{"status": "ok"})
 	})
+
+	// Public shareable link routes (NO AUTH)
+	router.GET("/share/:token", linkHandler.DownloadViaLink)
+	router.GET("/share/:token/info", linkHandler.GetLinkInfo)
 
 	// API v1
 	v1 := router.Group("/api/v1")
@@ -91,6 +95,10 @@ func SetupRoutes(router *gin.Engine, config *utils.Config, authHandler *handlers
 				artifacts.POST("/:id/reactions", reactionHandler.AddReaction)
 				artifacts.DELETE("/:id/reactions", reactionHandler.RemoveReaction)
 				artifacts.GET("/:id/reactions", reactionHandler.GetArtifactReactionSummary)
+
+				// Shareable link routes
+				artifacts.POST("/:id/share-links", linkHandler.CreateLink)
+				artifacts.GET("/:id/share-links", linkHandler.GetArtifactLinks)
 			}
 
 			// Group routes
@@ -107,6 +115,11 @@ func SetupRoutes(router *gin.Engine, config *utils.Config, authHandler *handlers
 
 			// Shared artifacts
 			protected.GET("/shared", permissionHandler.GetSharedArtifacts)
+
+			// Shareable link management
+			protected.GET("/my-share-links", linkHandler.GetUserLinks)
+			protected.POST("/share-links/:link_id/revoke", linkHandler.RevokeLink)
+			protected.DELETE("/share-links/:link_id", linkHandler.DeleteLink)
 		}
 	}
 }

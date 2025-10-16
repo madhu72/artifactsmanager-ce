@@ -46,6 +46,7 @@ func main() {
 	groupRepo := repositories.NewGroupRepository(badgerDB)
 	commentRepo := repositories.NewCommentRepository(badgerDB)
 	reactionRepo := repositories.NewReactionRepository(badgerDB)
+	shareLinkRepo := repositories.NewShareableLinkRepository(badgerDB)
 
 	// Initialize file storage
 	fileStorage, err := storage.NewFileStorage(config.Storage.FilePath, config.Storage.MaxFileSizeMB)
@@ -74,6 +75,7 @@ func main() {
 	groupService := services.NewGroupService(groupRepo, userRepo)
 	commentService := services.NewCommentService(commentRepo, userRepo)
 	reactionService := services.NewReactionService(reactionRepo)
+	shareLinkService := services.NewShareableLinkService(shareLinkRepo, artifactRepo, amendmentRepo, permissionService)
 
 	// Initialize handlers
 	authHandler := handlers.NewAuthHandler(authService)
@@ -83,6 +85,7 @@ func main() {
 	groupHandler := handlers.NewGroupHandler(groupService, userRepo)
 	commentHandler := handlers.NewCommentHandler(commentService)
 	reactionHandler := handlers.NewReactionHandler(reactionService)
+	shareLinkHandler := handlers.NewShareableLinkHandler(shareLinkService)
 
 	// Setup Gin router
 	if config.Server.Env == "production" {
@@ -92,7 +95,7 @@ func main() {
 	router := gin.Default()
 
 	// Setup routes
-	api.SetupRoutes(router, config, authHandler, artifactHandler, permissionHandler, amendmentHandler, groupHandler, commentHandler, reactionHandler)
+	api.SetupRoutes(router, config, authHandler, artifactHandler, permissionHandler, amendmentHandler, groupHandler, commentHandler, reactionHandler, shareLinkHandler)
 
 	// Start server
 	serverAddr := config.Server.Host + ":" + config.Server.Port

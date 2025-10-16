@@ -12,6 +12,7 @@ import ReactionBar from '../components/collaboration/ReactionBar';
 import ConfirmDialog from '../components/common/ConfirmDialog';
 import BlockchainTimeline from '../components/blockchain/BlockchainTimeline';
 import VersionCompare from '../components/blockchain/VersionCompare';
+import ShareLinkManager from '../components/sharelink/ShareLinkManager';
 
 const ArtifactDetail = () => {
   const { id } = useParams();
@@ -249,6 +250,16 @@ const ArtifactDetail = () => {
             >
               Collaboration
             </button>
+            <button
+              onClick={() => setActiveTab('sharelinks')}
+              className={`px-6 py-3 font-medium ${
+                activeTab === 'sharelinks'
+                  ? 'border-b-2 border-blue-600 text-blue-600'
+                  : 'text-gray-600 hover:text-gray-800'
+              }`}
+            >
+              Share Links
+            </button>
           </nav>
         </div>
 
@@ -419,6 +430,18 @@ const ArtifactDetail = () => {
               ) : (
                 <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg text-yellow-800">
                   You need COMMENT permission to add comments to this artifact.
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeTab === 'sharelinks' && (
+            <div>
+              {artifact.creator_id === currentUserId ? (
+                <ShareLinkManager artifactId={id} />
+              ) : (
+                <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg text-yellow-800">
+                  Only the artifact creator can manage shareable links.
                 </div>
               )}
             </div>
