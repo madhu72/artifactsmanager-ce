@@ -3,16 +3,18 @@ import permissionService from '../../services/permissionService';
 
 const ShareArtifact = ({ artifactId, isOpen, onClose, onSuccess }) => {
   const [formData, setFormData] = useState({
-    targetUserId: '',
+    targetEmail: '',
     permission: 'VIEW',
     expiresAt: ''
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setSuccess('');
     setLoading(true);
 
     try {
@@ -21,17 +23,25 @@ const ShareArtifact = ({ artifactId, isOpen, onClose, onSuccess }) => {
         ? new Date(formData.expiresAt).getTime() / 1000
         : 0;
 
-      await permissionService.shareArtifact(
+      const result = await permissionService.shareArtifactByEmail(
         artifactId,
-        formData.targetUserId,
+        formData.targetEmail,
         formData.permission,
         expiresAt
       );
 
-      // Reset form
-      setFormData({ targetUserId: '', permission: 'VIEW', expiresAt: '' });
-      onSuccess?.();
-      onClose();
+      // Show success message with shared user info
+      if (result.shared_with) {
+        setSuccess(`Successfully shared with ${result.shared_with.username} (${result.shared_with.email})`);
+      }
+
+      // Reset form after short delay to show success message
+      setTimeout(() => {
+        setFormData({ targetEmail: '', permission: 'VIEW', expiresAt: '' });
+        setSuccess('');
+        onSuccess?.();
+        onClose();
+      }, 2000);
     } catch (err) {
       setError(err.response?.data?.error || 'Failed to share artifact');
     } finally {
@@ -60,21 +70,27 @@ const ShareArtifact = ({ artifactId, isOpen, onClose, onSuccess }) => {
           </div>
         )}
 
+        {success && (
+          <div className="mb-4 p-3 bg-green-100 border border-green-400 text-green-700 rounded">
+            {success}
+          </div>
+        )}
+
         <form onSubmit={handleSubmit}>
           <div className="mb-4">
             <label className="block text-gray-700 font-medium mb-2">
-              User ID
+              User Email
             </label>
             <input
-              type="text"
-              value={formData.targetUserId}
-              onChange={(e) => setFormData({ ...formData, targetUserId: e.target.value })}
+              type="email"
+              value={formData.targetEmail}
+              onChange={(e) => setFormData({ ...formData, targetEmail: e.target.value })}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              placeholder="Enter user ID to share with"
+              placeholder="user@example.com"
               required
             />
             <p className="text-sm text-gray-500 mt-1">
-              Enter the ID of the user you want to share this artifact with
+              Enter the email address of the user you want to share this artifact with
             </p>
           </div>
 

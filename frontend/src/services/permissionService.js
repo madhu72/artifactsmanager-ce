@@ -11,6 +11,16 @@ const permissionService = {
     return response.data;
   },
 
+  // Share artifact with users by email
+  shareArtifactByEmail: async (artifactId, targetEmail, permission, expiresAt = null) => {
+    const response = await api.post(`/artifacts/${artifactId}/share-by-email`, {
+      target_email: targetEmail,
+      permission,
+      expires_at: expiresAt
+    });
+    return response.data;
+  },
+
   // Get all permissions for an artifact
   getArtifactPermissions: async (artifactId) => {
     const response = await api.get(`/artifacts/${artifactId}/permissions`);

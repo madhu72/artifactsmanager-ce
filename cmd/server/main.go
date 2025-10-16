@@ -78,7 +78,7 @@ func main() {
 	// Initialize handlers
 	authHandler := handlers.NewAuthHandler(authService)
 	artifactHandler := handlers.NewArtifactHandler(artifactService, blockchainService)
-	permissionHandler := handlers.NewPermissionHandler(permissionService)
+	permissionHandler := handlers.NewPermissionHandler(permissionService, userRepo)
 	amendmentHandler := handlers.NewAmendmentHandler(amendmentService)
 	groupHandler := handlers.NewGroupHandler(groupService)
 	commentHandler := handlers.NewCommentHandler(commentService)
