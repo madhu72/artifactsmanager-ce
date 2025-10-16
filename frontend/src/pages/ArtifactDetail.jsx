@@ -5,6 +5,8 @@ import ShareArtifact from '../components/permissions/ShareArtifact';
 import PermissionManager from '../components/permissions/PermissionManager';
 import ProposeAmendment from '../components/amendments/ProposeAmendment';
 import AmendmentList from '../components/amendments/AmendmentList';
+import CommentThread from '../components/collaboration/CommentThread';
+import ReactionBar from '../components/collaboration/ReactionBar';
 
 const ArtifactDetail = () => {
   const { id } = useParams();
@@ -193,6 +195,16 @@ const ArtifactDetail = () => {
               }`}
             >
               Amendments
+            </button>
+            <button
+              onClick={() => setActiveTab('collaboration')}
+              className={`px-6 py-3 font-medium ${
+                activeTab === 'collaboration'
+                  ? 'border-b-2 border-blue-600 text-blue-600'
+                  : 'text-gray-600 hover:text-gray-800'
+              }`}
+            >
+              Collaboration
             </button>
           </nav>
         </div>
@@ -393,6 +405,13 @@ const ArtifactDetail = () => {
                 isCreator={artifact.creator_id === currentUserId}
                 currentUserId={currentUserId}
               />
+            </div>
+          )}
+
+          {activeTab === 'collaboration' && (
+            <div className="space-y-6">
+              <ReactionBar artifactId={id} />
+              <CommentThread artifactId={id} />
             </div>
           )}
         </div>
