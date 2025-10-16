@@ -55,6 +55,14 @@ func main() {
 	}
 	log.Println("File storage initialized")
 
+	// Initialize search service
+	searchService, err := services.NewSearchService(config.Search.IndexPath)
+	if err != nil {
+		log.Fatalf("Failed to initialize search service: %v", err)
+	}
+	defer searchService.Close()
+	log.Println("Search index initialized")
+
 	// Get JWT durations
 	tokenDuration, err := config.JWT.GetExpirationDuration()
 	if err != nil {
@@ -69,7 +77,7 @@ func main() {
 	// Initialize services
 	authService := services.NewAuthService(userRepo, config.JWT.Secret, tokenDuration, refreshDuration)
 	blockchainService := services.NewBlockchainService(blockchainRepo, config.Blockchain.Difficulty)
-	artifactService := services.NewArtifactService(artifactRepo, blockchainService, fileStorage)
+	artifactService := services.NewArtifactService(artifactRepo, blockchainService, fileStorage, searchService)
 	permissionService := services.NewPermissionService(permissionRepo, artifactRepo, blockchainService, groupRepo)
 	amendmentService := services.NewAmendmentService(amendmentRepo, artifactRepo, fileStorage, blockchainService, permissionService)
 	groupService := services.NewGroupService(groupRepo, userRepo)
@@ -79,7 +87,7 @@ func main() {
 
 	// Initialize handlers
 	authHandler := handlers.NewAuthHandler(authService)
-	artifactHandler := handlers.NewArtifactHandler(artifactService, blockchainService)
+	artifactHandler := handlers.NewArtifactHandler(artifactService, blockchainService, searchService)
 	permissionHandler := handlers.NewPermissionHandler(permissionService, userRepo)
 	amendmentHandler := handlers.NewAmendmentHandler(amendmentService)
 	groupHandler := handlers.NewGroupHandler(groupService, userRepo)

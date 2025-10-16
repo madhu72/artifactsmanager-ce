@@ -14,6 +14,7 @@ type Config struct {
 	JWT        JWTConfig        `yaml:"jwt"`
 	CORS       CORSConfig       `yaml:"cors"`
 	Blockchain BlockchainConfig `yaml:"blockchain"`
+	Search     SearchConfig     `yaml:"search"`
 }
 
 type ServerConfig struct {
@@ -45,6 +46,10 @@ type CORSConfig struct {
 type BlockchainConfig struct {
 	Difficulty    int  `yaml:"difficulty"`
 	EnableMining  bool `yaml:"enable_mining"`
+}
+
+type SearchConfig struct {
+	IndexPath string `yaml:"index_path"`
 }
 
 func LoadConfig(path string) (*Config, error) {

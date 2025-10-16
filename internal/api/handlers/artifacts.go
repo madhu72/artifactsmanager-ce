@@ -12,12 +12,14 @@ import (
 type ArtifactHandler struct {
 	artifactService   *services.ArtifactService
 	blockchainService *services.BlockchainService
+	searchService     *services.SearchService
 }
 
-func NewArtifactHandler(artifactService *services.ArtifactService, blockchainService *services.BlockchainService) *ArtifactHandler {
+func NewArtifactHandler(artifactService *services.ArtifactService, blockchainService *services.BlockchainService, searchService *services.SearchService) *ArtifactHandler {
 	return &ArtifactHandler{
 		artifactService:   artifactService,
 		blockchainService: blockchainService,
+		searchService:     searchService,
 	}
 }
 
@@ -389,6 +391,102 @@ func (h *ArtifactHandler) GetArtifactStats(c *gin.Context) {
 	}
 
 	stats, err := h.artifactService.GetArtifactStats(userID.(string))
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"stats": stats})
+}
+
+// SearchArtifactsAdvanced performs full-text search with advanced filtering
+func (h *ArtifactHandler) SearchArtifactsAdvanced(c *gin.Context) {
+	userID, exists := c.Get("userID")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "User not authenticated"})
+		return
+	}
+
+	// Parse query parameters
+	query := c.Query("q")           // Full-text search query
+	artifactType := c.Query("type") // Filter by type
+	tagsStr := c.Query("tags")      // Filter by tags (comma-separated)
+	mimeType := c.Query("mime")     // Filter by MIME type
+	limitStr := c.DefaultQuery("limit", "50")
+	offsetStr := c.DefaultQuery("offset", "0")
+	sortBy := c.DefaultQuery("sort", "relevance")     // relevance, created_at, updated_at, name
+	sortOrder := c.DefaultQuery("order", "desc")      // asc, desc
+
+	// Parse limit and offset
+	limit, err := strconv.Atoi(limitStr)
+	if err != nil || limit < 1 {
+		limit = 50
+	}
+	offset, err := strconv.Atoi(offsetStr)
+	if err != nil || offset < 0 {
+		offset = 0
+	}
+
+	// Parse tags
+	var tags []string
+	if tagsStr != "" {
+		tags = strings.Split(tagsStr, ",")
+		for i := range tags {
+			tags[i] = strings.TrimSpace(tags[i])
+		}
+	}
+
+	// Build search request
+	searchReq := &services.SearchRequest{
+		Query:      query,
+		CreatorID:  userID.(string),
+		Type:       artifactType,
+		Tags:       tags,
+		MimeType:   mimeType,
+		Limit:      limit,
+		Offset:     offset,
+		SortBy:     sortBy,
+		SortOrder:  sortOrder,
+	}
+
+	// Perform search
+	results, err := h.searchService.Search(searchReq)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, results)
+}
+
+// AutoCompleteArtifacts provides search suggestions
+func (h *ArtifactHandler) AutoCompleteArtifacts(c *gin.Context) {
+	prefix := c.Query("q")
+	limitStr := c.DefaultQuery("limit", "10")
+
+	limit, err := strconv.Atoi(limitStr)
+	if err != nil || limit < 1 {
+		limit = 10
+	}
+	if limit > 20 {
+		limit = 20
+	}
+
+	suggestions, err := h.searchService.AutoComplete(prefix, limit)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"suggestions": suggestions,
+		"count":       len(suggestions),
+	})
+}
+
+// GetSearchStats returns statistics about the search index
+func (h *ArtifactHandler) GetSearchStats(c *gin.Context) {
+	stats, err := h.searchService.GetIndexStats()
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return

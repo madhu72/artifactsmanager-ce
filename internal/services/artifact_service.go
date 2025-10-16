@@ -15,6 +15,7 @@ type ArtifactService struct {
 	artifactRepo   *repositories.ArtifactRepository
 	blockchainSvc  *BlockchainService
 	fileStorage    *storage.FileStorage
+	searchSvc      *SearchService
 }
 
 type CreateArtifactInput struct {
@@ -40,11 +41,13 @@ func NewArtifactService(
 	artifactRepo *repositories.ArtifactRepository,
 	blockchainSvc *BlockchainService,
 	fileStorage *storage.FileStorage,
+	searchSvc *SearchService,
 ) *ArtifactService {
 	return &ArtifactService{
 		artifactRepo:  artifactRepo,
 		blockchainSvc: blockchainSvc,
 		fileStorage:   fileStorage,
+		searchSvc:     searchSvc,
 	}
 }
 
@@ -99,6 +102,14 @@ func (s *ArtifactService) CreateArtifact(input *CreateArtifactInput) (*models.Ar
 		s.artifactRepo.Delete(artifactID)
 		s.fileStorage.DeleteFile(storedFile.Path)
 		return nil, fmt.Errorf("failed to create blockchain: %w", err)
+	}
+
+	// Index artifact for search
+	if s.searchSvc != nil {
+		if err := s.searchSvc.IndexArtifact(artifact); err != nil {
+			// Log error but don't fail the operation
+			fmt.Printf("Warning: failed to index artifact for search: %v\n", err)
+		}
 	}
 
 	return artifact, nil
@@ -180,6 +191,13 @@ func (s *ArtifactService) UpdateArtifact(artifactID string, input *UpdateArtifac
 		return nil, fmt.Errorf("failed to add block to blockchain: %w", err)
 	}
 
+	// Update search index
+	if s.searchSvc != nil {
+		if err := s.searchSvc.IndexArtifact(artifact); err != nil {
+			fmt.Printf("Warning: failed to update artifact in search index: %v\n", err)
+		}
+	}
+
 	return artifact, nil
 }
 
@@ -204,6 +222,13 @@ func (s *ArtifactService) DeleteArtifact(artifactID, userID string) error {
 	// Delete artifact record
 	if err := s.artifactRepo.Delete(artifactID); err != nil {
 		return fmt.Errorf("failed to delete artifact: %w", err)
+	}
+
+	// Remove from search index
+	if s.searchSvc != nil {
+		if err := s.searchSvc.DeleteArtifact(artifactID); err != nil {
+			fmt.Printf("Warning: failed to delete artifact from search index: %v\n", err)
+		}
 	}
 
 	// Note: Blockchain is kept for audit purposes even after artifact deletion
@@ -242,6 +267,13 @@ func (s *ArtifactService) UpdateArtifactMetadata(artifactID, userID string, name
 	// Save to repository
 	if err := s.artifactRepo.Update(artifact); err != nil {
 		return nil, fmt.Errorf("failed to update artifact: %w", err)
+	}
+
+	// Update search index
+	if s.searchSvc != nil {
+		if err := s.searchSvc.IndexArtifact(artifact); err != nil {
+			fmt.Printf("Warning: failed to update artifact in search index: %v\n", err)
+		}
 	}
 
 	return artifact, nil
