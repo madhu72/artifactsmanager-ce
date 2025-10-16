@@ -119,6 +119,7 @@ func SetupRoutes(router *gin.Engine, config *utils.Config, authHandler *handlers
 			// Shareable link management
 			protected.GET("/my-share-links", linkHandler.GetUserLinks)
 			protected.POST("/share-links/:link_id/revoke", linkHandler.RevokeLink)
+			protected.POST("/share-links/:link_id/reactivate", linkHandler.ReactivateLink)
 			protected.DELETE("/share-links/:link_id", linkHandler.DeleteLink)
 		}
 	}

@@ -54,6 +54,18 @@ const ShareLinkManager = ({ artifactId }) => {
     }
   };
 
+  const handleReactivateLink = async (linkId) => {
+    try {
+      await shareLinkService.reactivateLink(linkId);
+      setSuccessMessage('Link reactivated successfully');
+      setTimeout(() => setSuccessMessage(''), 3000);
+      loadLinks();
+    } catch (err) {
+      setError(`Failed to reactivate link: ${err}`);
+      setTimeout(() => setError(''), 3000);
+    }
+  };
+
   const handleDeleteLink = async (linkId) => {
     try {
       await shareLinkService.deleteLink(linkId);
@@ -182,6 +194,17 @@ const ShareLinkManager = ({ artifactId }) => {
                         </svg>
                       </button>
                     )}
+                    {!link.is_active && !expired && !maxReached && (
+                      <button
+                        onClick={() => setConfirmDialog({ isOpen: true, type: 'reactivate', linkId: link.id })}
+                        className="p-2 text-green-600 hover:bg-green-50 rounded transition-colors"
+                        title="Reactivate link"
+                      >
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                      </button>
+                    )}
                     <button
                       onClick={() => setConfirmDialog({ isOpen: true, type: 'delete', linkId: link.id })}
                       className="p-2 text-red-600 hover:bg-red-50 rounded transition-colors"
@@ -236,19 +259,35 @@ const ShareLinkManager = ({ artifactId }) => {
         onConfirm={() => {
           if (confirmDialog.type === 'revoke') {
             handleRevokeLink(confirmDialog.linkId);
+          } else if (confirmDialog.type === 'reactivate') {
+            handleReactivateLink(confirmDialog.linkId);
           } else if (confirmDialog.type === 'delete') {
             handleDeleteLink(confirmDialog.linkId);
           }
           setConfirmDialog({ isOpen: false, type: '', linkId: '' });
         }}
-        title={confirmDialog.type === 'revoke' ? 'Revoke Link' : 'Delete Link'}
+        title={
+          confirmDialog.type === 'revoke' ? 'Revoke Link' :
+          confirmDialog.type === 'reactivate' ? 'Reactivate Link' :
+          'Delete Link'
+        }
         message={
           confirmDialog.type === 'revoke'
             ? 'Are you sure you want to revoke this link? It will no longer work.'
+            : confirmDialog.type === 'reactivate'
+            ? 'Are you sure you want to reactivate this link? It will become active and usable again.'
             : 'Are you sure you want to permanently delete this link? This action cannot be undone.'
         }
-        confirmText={confirmDialog.type === 'revoke' ? 'Revoke' : 'Delete'}
-        type={confirmDialog.type === 'revoke' ? 'warning' : 'danger'}
+        confirmText={
+          confirmDialog.type === 'revoke' ? 'Revoke' :
+          confirmDialog.type === 'reactivate' ? 'Reactivate' :
+          'Delete'
+        }
+        type={
+          confirmDialog.type === 'revoke' ? 'warning' :
+          confirmDialog.type === 'reactivate' ? 'info' :
+          'danger'
+        }
       />
     </div>
   );

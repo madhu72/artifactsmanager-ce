@@ -176,6 +176,23 @@ func (h *ShareableLinkHandler) RevokeLink(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "Link revoked successfully"})
 }
 
+// ReactivateLink re-enables a previously revoked shareable link
+func (h *ShareableLinkHandler) ReactivateLink(c *gin.Context) {
+	linkID := c.Param("link_id")
+	userID, exists := c.Get("userID")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "User not authenticated"})
+		return
+	}
+
+	if err := h.linkService.ReactivateLink(linkID, userID.(string)); err != nil {
+		c.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "Link reactivated successfully"})
+}
+
 // DeleteLink permanently deletes a shareable link
 func (h *ShareableLinkHandler) DeleteLink(c *gin.Context) {
 	linkID := c.Param("link_id")

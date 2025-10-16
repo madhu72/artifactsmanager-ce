@@ -51,6 +51,16 @@ const shareLinkService = {
     }
   },
 
+  // Reactivate a link (re-enable)
+  reactivateLink: async (linkId) => {
+    try {
+      const response = await api.post(`/share-links/${linkId}/reactivate`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data?.error || 'Failed to reactivate link';
+    }
+  },
+
   // Delete a link permanently
   deleteLink: async (linkId) => {
     try {

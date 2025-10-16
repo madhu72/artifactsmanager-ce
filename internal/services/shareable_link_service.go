@@ -188,6 +188,32 @@ func (s *ShareableLinkService) RevokeLink(linkID string, userID string) error {
 	return s.linkRepo.Update(link)
 }
 
+// ReactivateLink re-enables a previously revoked link
+func (s *ShareableLinkService) ReactivateLink(linkID string, userID string) error {
+	link, err := s.linkRepo.GetByID(linkID)
+	if err != nil {
+		return err
+	}
+
+	// Only creator can reactivate
+	if link.CreatedBy != userID {
+		return fmt.Errorf("only creator can reactivate this link")
+	}
+
+	// Check if link has expired
+	if link.IsExpired() {
+		return fmt.Errorf("cannot reactivate expired link")
+	}
+
+	// Check if max downloads already reached
+	if link.IsMaxDownloadsReached() {
+		return fmt.Errorf("cannot reactivate link: maximum downloads already reached")
+	}
+
+	link.IsActive = true
+	return s.linkRepo.Update(link)
+}
+
 // DeleteLink permanently deletes a link
 func (s *ShareableLinkService) DeleteLink(linkID string, userID string) error {
 	link, err := s.linkRepo.GetByID(linkID)
