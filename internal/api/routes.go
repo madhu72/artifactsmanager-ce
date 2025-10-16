@@ -7,7 +7,7 @@ import (
 	"github.com/madhu72/artifactsmanager/pkg/utils"
 )
 
-func SetupRoutes(router *gin.Engine, config *utils.Config, authHandler *handlers.AuthHandler, artifactHandler *handlers.ArtifactHandler, permissionHandler *handlers.PermissionHandler, amendmentHandler *handlers.AmendmentHandler) {
+func SetupRoutes(router *gin.Engine, config *utils.Config, authHandler *handlers.AuthHandler, artifactHandler *handlers.ArtifactHandler, permissionHandler *handlers.PermissionHandler, amendmentHandler *handlers.AmendmentHandler, groupHandler *handlers.GroupHandler, commentHandler *handlers.CommentHandler, reactionHandler *handlers.ReactionHandler) {
 	// Apply global middleware
 	router.Use(middleware.CORSMiddleware(config.CORS.AllowedOrigins))
 	router.Use(middleware.LoggerMiddleware())
@@ -72,6 +72,31 @@ func SetupRoutes(router *gin.Engine, config *utils.Config, authHandler *handlers
 				artifacts.POST("/:id/amendments/:amendment_id/approve", amendmentHandler.ApproveAmendment)
 				artifacts.POST("/:id/amendments/:amendment_id/reject", amendmentHandler.RejectAmendment)
 				artifacts.DELETE("/:id/amendments/:amendment_id", amendmentHandler.DeleteAmendment)
+
+				// Comment routes
+				artifacts.POST("/:id/comments", commentHandler.CreateComment)
+				artifacts.GET("/:id/comments", commentHandler.GetArtifactComments)
+				artifacts.GET("/:id/comments/:comment_id", commentHandler.GetComment)
+				artifacts.PUT("/:id/comments/:comment_id", commentHandler.UpdateComment)
+				artifacts.DELETE("/:id/comments/:comment_id", commentHandler.DeleteComment)
+				artifacts.GET("/:id/comments/:comment_id/replies", commentHandler.GetCommentReplies)
+
+				// Reaction routes
+				artifacts.POST("/:id/reactions", reactionHandler.AddReaction)
+				artifacts.DELETE("/:id/reactions", reactionHandler.RemoveReaction)
+				artifacts.GET("/:id/reactions", reactionHandler.GetArtifactReactionSummary)
+			}
+
+			// Group routes
+			groups := protected.Group("/groups")
+			{
+				groups.POST("", groupHandler.CreateGroup)
+				groups.GET("", groupHandler.GetUserGroups)
+				groups.GET("/:id", groupHandler.GetGroup)
+				groups.PUT("/:id", groupHandler.UpdateGroup)
+				groups.DELETE("/:id", groupHandler.DeleteGroup)
+				groups.POST("/:id/members", groupHandler.AddMember)
+				groups.DELETE("/:id/members/:user_id", groupHandler.RemoveMember)
 			}
 
 			// Shared artifacts

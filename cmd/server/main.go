@@ -43,6 +43,9 @@ func main() {
 	blockchainRepo := repositories.NewBlockchainRepository(badgerDB)
 	permissionRepo := repositories.NewPermissionRepository(badgerDB)
 	amendmentRepo := repositories.NewAmendmentRepository(badgerDB)
+	groupRepo := repositories.NewGroupRepository(badgerDB)
+	commentRepo := repositories.NewCommentRepository(badgerDB)
+	reactionRepo := repositories.NewReactionRepository(badgerDB)
 
 	// Initialize file storage
 	fileStorage, err := storage.NewFileStorage(config.Storage.FilePath, config.Storage.MaxFileSizeMB)
@@ -68,12 +71,18 @@ func main() {
 	artifactService := services.NewArtifactService(artifactRepo, blockchainService, fileStorage)
 	permissionService := services.NewPermissionService(permissionRepo, artifactRepo)
 	amendmentService := services.NewAmendmentService(amendmentRepo, artifactRepo, fileStorage, blockchainService, permissionService)
+	groupService := services.NewGroupService(groupRepo, userRepo)
+	commentService := services.NewCommentService(commentRepo, userRepo)
+	reactionService := services.NewReactionService(reactionRepo)
 
 	// Initialize handlers
 	authHandler := handlers.NewAuthHandler(authService)
 	artifactHandler := handlers.NewArtifactHandler(artifactService, blockchainService)
 	permissionHandler := handlers.NewPermissionHandler(permissionService)
 	amendmentHandler := handlers.NewAmendmentHandler(amendmentService)
+	groupHandler := handlers.NewGroupHandler(groupService)
+	commentHandler := handlers.NewCommentHandler(commentService)
+	reactionHandler := handlers.NewReactionHandler(reactionService)
 
 	// Setup Gin router
 	if config.Server.Env == "production" {
@@ -83,7 +92,7 @@ func main() {
 	router := gin.Default()
 
 	// Setup routes
-	api.SetupRoutes(router, config, authHandler, artifactHandler, permissionHandler, amendmentHandler)
+	api.SetupRoutes(router, config, authHandler, artifactHandler, permissionHandler, amendmentHandler, groupHandler, commentHandler, reactionHandler)
 
 	// Start server
 	serverAddr := config.Server.Host + ":" + config.Server.Port
