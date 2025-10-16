@@ -19,7 +19,16 @@ func NewUserRepository(database *db.BadgerDB) *UserRepository {
 
 // Create stores a new user
 func (r *UserRepository) Create(user *models.User) error {
-	data, err := json.Marshal(user)
+	// Create a storage-safe version that includes password hash
+	storageUser := struct {
+		*models.User
+		PasswordHash string `json:"password_hash"`
+	}{
+		User:         user,
+		PasswordHash: user.PasswordHash,
+	}
+
+	data, err := json.Marshal(storageUser)
 	if err != nil {
 		return fmt.Errorf("failed to marshal user: %w", err)
 	}
@@ -56,12 +65,18 @@ func (r *UserRepository) GetByID(id string) (*models.User, error) {
 		return nil, fmt.Errorf("failed to get user: %w", err)
 	}
 
-	var user models.User
-	if err := json.Unmarshal(data, &user); err != nil {
+	// Unmarshal into a temporary struct that includes password_hash
+	var storageUser struct {
+		models.User
+		PasswordHash string `json:"password_hash"`
+	}
+	if err := json.Unmarshal(data, &storageUser); err != nil {
 		return nil, fmt.Errorf("failed to unmarshal user: %w", err)
 	}
 
-	return &user, nil
+	// Copy password hash to the user object
+	storageUser.User.PasswordHash = storageUser.PasswordHash
+	return &storageUser.User, nil
 }
 
 // GetByUsername retrieves a user by username
@@ -88,7 +103,16 @@ func (r *UserRepository) Update(user *models.User) error {
 		return err
 	}
 
-	data, err := json.Marshal(user)
+	// Create a storage-safe version that includes password hash
+	storageUser := struct {
+		*models.User
+		PasswordHash string `json:"password_hash"`
+	}{
+		User:         user,
+		PasswordHash: user.PasswordHash,
+	}
+
+	data, err := json.Marshal(storageUser)
 	if err != nil {
 		return fmt.Errorf("failed to marshal user: %w", err)
 	}
@@ -132,12 +156,17 @@ func (r *UserRepository) GetByEmail(email string) (*models.User, error) {
 	}
 
 	for _, data := range results {
-		var user models.User
-		if err := json.Unmarshal(data, &user); err != nil {
+		var storageUser struct {
+			models.User
+			PasswordHash string `json:"password_hash"`
+		}
+		if err := json.Unmarshal(data, &storageUser); err != nil {
 			continue
 		}
-		if user.Email == email {
-			return &user, nil
+		if storageUser.User.Email == email {
+			// Copy password hash to the user object
+			storageUser.User.PasswordHash = storageUser.PasswordHash
+			return &storageUser.User, nil
 		}
 	}
 

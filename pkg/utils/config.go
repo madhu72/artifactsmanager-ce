@@ -27,8 +27,9 @@ type DatabaseConfig struct {
 }
 
 type StorageConfig struct {
-	FilePath    string `yaml:"file_path"`
-	MaxFileSize int64  `yaml:"max_file_size"`
+	FilePath      string `yaml:"file_path"`
+	MaxFileSize   int64  `yaml:"max_file_size"`
+	MaxFileSizeMB int64  `yaml:"max_file_size_mb"`
 }
 
 type JWTConfig struct {

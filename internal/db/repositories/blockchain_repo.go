@@ -141,3 +141,41 @@ func (r *BlockchainRepository) DeleteChain(artifactID string) error {
 
 	return nil
 }
+
+// SaveBlockchain saves/updates an entire blockchain
+func (r *BlockchainRepository) SaveBlockchain(blockchain *models.Blockchain) error {
+	// Save all blocks
+	for _, block := range blockchain.Blocks {
+		if err := r.AddBlock(blockchain.ArtifactID, block); err != nil {
+			return fmt.Errorf("failed to save block: %w", err)
+		}
+	}
+
+	// Save blockchain metadata including difficulty and pending blocks
+	metaKey := []byte(fmt.Sprintf("blockchain_meta:%s", blockchain.ArtifactID))
+	metaData, err := json.Marshal(blockchain)
+	if err != nil {
+		return fmt.Errorf("failed to marshal blockchain metadata: %w", err)
+	}
+	if err := r.db.Set(metaKey, metaData); err != nil {
+		return fmt.Errorf("failed to save blockchain metadata: %w", err)
+	}
+
+	return nil
+}
+
+// GetBlockchain retrieves the full blockchain (alias for GetChain)
+func (r *BlockchainRepository) GetBlockchain(artifactID string) (*models.Blockchain, error) {
+	// Try to get full metadata first
+	metaKey := []byte(fmt.Sprintf("blockchain_meta:%s", artifactID))
+	metaData, err := r.db.Get(metaKey)
+	if err == nil {
+		var blockchain models.Blockchain
+		if err := json.Unmarshal(metaData, &blockchain); err == nil {
+			return &blockchain, nil
+		}
+	}
+
+	// Fallback to GetChain if metadata not found
+	return r.GetChain(artifactID)
+}

@@ -7,7 +7,7 @@ import (
 	"github.com/madhu72/artifactsmanager/pkg/utils"
 )
 
-func SetupRoutes(router *gin.Engine, config *utils.Config, authHandler *handlers.AuthHandler) {
+func SetupRoutes(router *gin.Engine, config *utils.Config, authHandler *handlers.AuthHandler, artifactHandler *handlers.ArtifactHandler, permissionHandler *handlers.PermissionHandler, amendmentHandler *handlers.AmendmentHandler) {
 	// Apply global middleware
 	router.Use(middleware.CORSMiddleware(config.CORS.AllowedOrigins))
 	router.Use(middleware.LoggerMiddleware())
@@ -37,14 +37,45 @@ func SetupRoutes(router *gin.Engine, config *utils.Config, authHandler *handlers
 			protected.PUT("/auth/profile", authHandler.UpdateProfile)
 			protected.POST("/auth/change-password", authHandler.ChangePassword)
 
-			// Artifact routes (to be implemented in Phase 2)
-			// artifacts := protected.Group("/artifacts")
-			// {
-			// 	artifacts.POST("", artifactHandler.Create)
-			// 	artifacts.GET("", artifactHandler.List)
-			// 	artifacts.GET("/:id", artifactHandler.Get)
-			// 	// ... more routes
-			// }
+			// Artifact routes
+			artifacts := protected.Group("/artifacts")
+			{
+				artifacts.POST("", artifactHandler.CreateArtifact)
+				artifacts.GET("", artifactHandler.GetArtifacts)
+				artifacts.GET("/stats", artifactHandler.GetArtifactStats)
+				artifacts.GET("/:id", artifactHandler.GetArtifact)
+				artifacts.PUT("/:id", artifactHandler.UpdateArtifact)
+				artifacts.DELETE("/:id", artifactHandler.DeleteArtifact)
+				artifacts.PUT("/:id/metadata", artifactHandler.UpdateArtifactMetadata)
+				artifacts.GET("/:id/download", artifactHandler.DownloadArtifact)
+
+				// Version and history routes
+				artifacts.GET("/:id/history", artifactHandler.GetArtifactHistory)
+				artifacts.GET("/:id/version/:version", artifactHandler.GetArtifactVersion)
+				artifacts.GET("/:id/verify", artifactHandler.VerifyArtifact)
+
+				// Blockchain routes
+				artifacts.GET("/:id/chain", artifactHandler.GetArtifactChain)
+				artifacts.GET("/:id/chain/validate", artifactHandler.ValidateArtifactChain)
+				artifacts.GET("/:id/chain/diagnostics", artifactHandler.GetChainDiagnostics)
+
+				// Permission/Sharing routes
+				artifacts.POST("/:id/share", permissionHandler.ShareArtifact)
+				artifacts.GET("/:id/permissions", permissionHandler.GetArtifactPermissions)
+				artifacts.DELETE("/:id/permissions/:user_id", permissionHandler.RevokePermission)
+				artifacts.GET("/:id/check-permission", permissionHandler.CheckPermission)
+
+				// Amendment routes
+				artifacts.POST("/:id/amendments", amendmentHandler.ProposeAmendment)
+				artifacts.GET("/:id/amendments", amendmentHandler.GetAmendments)
+				artifacts.GET("/:id/amendments/:amendment_id", amendmentHandler.GetAmendment)
+				artifacts.POST("/:id/amendments/:amendment_id/approve", amendmentHandler.ApproveAmendment)
+				artifacts.POST("/:id/amendments/:amendment_id/reject", amendmentHandler.RejectAmendment)
+				artifacts.DELETE("/:id/amendments/:amendment_id", amendmentHandler.DeleteAmendment)
+			}
+
+			// Shared artifacts
+			protected.GET("/shared", permissionHandler.GetSharedArtifacts)
 		}
 	}
 }

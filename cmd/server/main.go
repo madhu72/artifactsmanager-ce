@@ -12,6 +12,7 @@ import (
 	"github.com/madhu72/artifactsmanager/internal/db"
 	"github.com/madhu72/artifactsmanager/internal/db/repositories"
 	"github.com/madhu72/artifactsmanager/internal/services"
+	"github.com/madhu72/artifactsmanager/internal/storage"
 	"github.com/madhu72/artifactsmanager/pkg/utils"
 )
 
@@ -38,8 +39,17 @@ func main() {
 
 	// Initialize repositories
 	userRepo := repositories.NewUserRepository(badgerDB)
-	// artifactRepo := repositories.NewArtifactRepository(badgerDB)
-	// blockchainRepo := repositories.NewBlockchainRepository(badgerDB)
+	artifactRepo := repositories.NewArtifactRepository(badgerDB)
+	blockchainRepo := repositories.NewBlockchainRepository(badgerDB)
+	permissionRepo := repositories.NewPermissionRepository(badgerDB)
+	amendmentRepo := repositories.NewAmendmentRepository(badgerDB)
+
+	// Initialize file storage
+	fileStorage, err := storage.NewFileStorage(config.Storage.FilePath, config.Storage.MaxFileSizeMB)
+	if err != nil {
+		log.Fatalf("Failed to initialize file storage: %v", err)
+	}
+	log.Println("File storage initialized")
 
 	// Get JWT durations
 	tokenDuration, err := config.JWT.GetExpirationDuration()
@@ -54,9 +64,16 @@ func main() {
 
 	// Initialize services
 	authService := services.NewAuthService(userRepo, config.JWT.Secret, tokenDuration, refreshDuration)
+	blockchainService := services.NewBlockchainService(blockchainRepo, config.Blockchain.Difficulty)
+	artifactService := services.NewArtifactService(artifactRepo, blockchainService, fileStorage)
+	permissionService := services.NewPermissionService(permissionRepo, artifactRepo)
+	amendmentService := services.NewAmendmentService(amendmentRepo, artifactRepo, fileStorage, blockchainService, permissionService)
 
 	// Initialize handlers
 	authHandler := handlers.NewAuthHandler(authService)
+	artifactHandler := handlers.NewArtifactHandler(artifactService, blockchainService)
+	permissionHandler := handlers.NewPermissionHandler(permissionService)
+	amendmentHandler := handlers.NewAmendmentHandler(amendmentService)
 
 	// Setup Gin router
 	if config.Server.Env == "production" {
@@ -66,7 +83,7 @@ func main() {
 	router := gin.Default()
 
 	// Setup routes
-	api.SetupRoutes(router, config, authHandler)
+	api.SetupRoutes(router, config, authHandler, artifactHandler, permissionHandler, amendmentHandler)
 
 	// Start server
 	serverAddr := config.Server.Host + ":" + config.Server.Port

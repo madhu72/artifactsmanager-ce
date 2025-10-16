@@ -9,6 +9,7 @@ database:
 storage:
   file_path: ./data/files
   max_file_size: 104857600 # 100MB in bytes
+  max_file_size_mb: 100 # 100MB
 
 jwt:
   secret: your-secret-key-change-in-production
