@@ -150,28 +150,28 @@ func (s *SearchService) DeleteArtifact(artifactID string) error {
 
 // SearchRequest represents search parameters
 type SearchRequest struct {
-	Query      string   // Full-text search query
-	CreatorID  string   // Filter by creator
-	Type       string   // Filter by artifact type
-	Tags       []string // Filter by tags (any match)
-	MimeType   string   // Filter by MIME type
-	Limit      int      // Maximum results (default 50)
-	Offset     int      // Pagination offset
-	SortBy     string   // Sort field (relevance, created_at, updated_at, name)
-	SortOrder  string   // Sort order (asc, desc)
+	Query     string   // Full-text search query
+	CreatorID string   // Filter by creator
+	Type      string   // Filter by artifact type
+	Tags      []string // Filter by tags (any match)
+	MimeType  string   // Filter by MIME type
+	Limit     int      // Maximum results (default 50)
+	Offset    int      // Pagination offset
+	SortBy    string   // Sort field (relevance, created_at, updated_at, name)
+	SortOrder string   // Sort order (asc, desc)
 }
 
 // SearchResult represents a search result
 type SearchResult struct {
-	ID          string   `json:"id"`
-	Name        string   `json:"name"`
-	Description string   `json:"description"`
-	Type        string   `json:"type"`
-	CreatorID   string   `json:"creator_id"`
-	Tags        []string `json:"tags"`
-	MimeType    string   `json:"mime_type"`
-	FileSize    int64    `json:"file_size"`
-	Score       float64  `json:"score"`
+	ID          string              `json:"id"`
+	Name        string              `json:"name"`
+	Description string              `json:"description"`
+	Type        string              `json:"type"`
+	CreatorID   string              `json:"creator_id"`
+	Tags        []string            `json:"tags"`
+	MimeType    string              `json:"mime_type"`
+	FileSize    int64               `json:"file_size"`
+	Score       float64             `json:"score"`
 	Highlights  map[string][]string `json:"highlights,omitempty"`
 }
 
@@ -353,8 +353,8 @@ func (s *SearchService) buildQuery(req *SearchRequest) query.Query {
 }
 
 // AutoComplete provides search suggestions
-func (s *SearchService) AutoComplete(prefix string, limit int) ([]string, error) {
-	if prefix == "" {
+func (s *SearchService) AutoComplete(prefix, creatorID string, limit int) ([]string, error) {
+	if prefix == "" || creatorID == "" {
 		return []string{}, nil
 	}
 
@@ -362,7 +362,9 @@ func (s *SearchService) AutoComplete(prefix string, limit int) ([]string, error)
 	query := bleve.NewPrefixQuery(strings.ToLower(prefix))
 	query.SetField("name")
 
-	searchReq := bleve.NewSearchRequest(query)
+	creatorQuery := bleve.NewTermQuery(creatorID)
+	creatorQuery.SetField("creator_id")
+	searchReq := bleve.NewSearchRequest(bleve.NewConjunctionQuery(query, creatorQuery))
 	searchReq.Size = limit
 	searchReq.Fields = []string{"name"}
 
@@ -387,15 +389,21 @@ func (s *SearchService) AutoComplete(prefix string, limit int) ([]string, error)
 }
 
 // GetIndexStats returns statistics about the search index
-func (s *SearchService) GetIndexStats() (map[string]interface{}, error) {
-	docCount, err := s.index.DocCount()
+func (s *SearchService) GetIndexStats(creatorID string) (map[string]interface{}, error) {
+	if creatorID == "" {
+		return nil, fmt.Errorf("creator ID is required")
+	}
+	query := bleve.NewTermQuery(creatorID)
+	query.SetField("creator_id")
+	request := bleve.NewSearchRequest(query)
+	request.Size = 0
+	result, err := s.index.Search(request)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get document count: %w", err)
 	}
 
 	stats := map[string]interface{}{
-		"document_count": docCount,
-		"index_type":     s.index.Name(),
+		"document_count": result.Total,
 	}
 
 	return stats, nil

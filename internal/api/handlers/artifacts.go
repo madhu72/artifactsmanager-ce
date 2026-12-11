@@ -134,7 +134,7 @@ func (h *ArtifactHandler) GetArtifact(c *gin.Context) {
 		return
 	}
 
-	// TODO: Check if user has permission to view this artifact
+	// Artifact access is enforced by the route group's middleware.
 
 	c.JSON(http.StatusOK, gin.H{"artifact": artifact})
 }
@@ -372,7 +372,7 @@ func (h *ArtifactHandler) DownloadArtifact(c *gin.Context) {
 		return
 	}
 
-	// TODO: Check if user has permission to download this artifact
+	// Artifact access is enforced by the route group's middleware.
 
 	// Serve file
 	c.Header("Content-Description", "File Transfer")
@@ -414,8 +414,8 @@ func (h *ArtifactHandler) SearchArtifactsAdvanced(c *gin.Context) {
 	mimeType := c.Query("mime")     // Filter by MIME type
 	limitStr := c.DefaultQuery("limit", "50")
 	offsetStr := c.DefaultQuery("offset", "0")
-	sortBy := c.DefaultQuery("sort", "relevance")     // relevance, created_at, updated_at, name
-	sortOrder := c.DefaultQuery("order", "desc")      // asc, desc
+	sortBy := c.DefaultQuery("sort", "relevance") // relevance, created_at, updated_at, name
+	sortOrder := c.DefaultQuery("order", "desc")  // asc, desc
 
 	// Parse limit and offset
 	limit, err := strconv.Atoi(limitStr)
@@ -438,15 +438,15 @@ func (h *ArtifactHandler) SearchArtifactsAdvanced(c *gin.Context) {
 
 	// Build search request
 	searchReq := &services.SearchRequest{
-		Query:      query,
-		CreatorID:  userID.(string),
-		Type:       artifactType,
-		Tags:       tags,
-		MimeType:   mimeType,
-		Limit:      limit,
-		Offset:     offset,
-		SortBy:     sortBy,
-		SortOrder:  sortOrder,
+		Query:     query,
+		CreatorID: userID.(string),
+		Type:      artifactType,
+		Tags:      tags,
+		MimeType:  mimeType,
+		Limit:     limit,
+		Offset:    offset,
+		SortBy:    sortBy,
+		SortOrder: sortOrder,
 	}
 
 	// Perform search
@@ -472,7 +472,7 @@ func (h *ArtifactHandler) AutoCompleteArtifacts(c *gin.Context) {
 		limit = 20
 	}
 
-	suggestions, err := h.searchService.AutoComplete(prefix, limit)
+	suggestions, err := h.searchService.AutoComplete(prefix, c.GetString("userID"), limit)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -486,7 +486,7 @@ func (h *ArtifactHandler) AutoCompleteArtifacts(c *gin.Context) {
 
 // GetSearchStats returns statistics about the search index
 func (h *ArtifactHandler) GetSearchStats(c *gin.Context) {
-	stats, err := h.searchService.GetIndexStats()
+	stats, err := h.searchService.GetIndexStats(c.GetString("userID"))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return

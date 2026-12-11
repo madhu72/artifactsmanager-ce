@@ -9,6 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/madhu72/artifactsmanager-ce/internal/api"
 	"github.com/madhu72/artifactsmanager-ce/internal/api/handlers"
+	"github.com/madhu72/artifactsmanager-ce/internal/api/middleware"
 	"github.com/madhu72/artifactsmanager-ce/internal/db"
 	"github.com/madhu72/artifactsmanager-ce/internal/db/repositories"
 	"github.com/madhu72/artifactsmanager-ce/internal/services"
@@ -103,7 +104,8 @@ func main() {
 	router := gin.Default()
 
 	// Setup routes
-	api.SetupRoutes(router, config, authHandler, artifactHandler, permissionHandler, amendmentHandler, groupHandler, commentHandler, reactionHandler, shareLinkHandler)
+	artifactAccess := middleware.ArtifactAccessMiddleware(permissionService, artifactRepo, amendmentRepo, commentRepo)
+	api.SetupRoutes(router, config, authHandler, artifactHandler, permissionHandler, amendmentHandler, groupHandler, commentHandler, reactionHandler, shareLinkHandler, artifactAccess)
 
 	// Start server
 	serverAddr := config.Server.Host + ":" + config.Server.Port

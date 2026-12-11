@@ -77,7 +77,7 @@ Desktop.ini
 *.a
 
 # File storage
-storage/
+/storage/
 uploads/
 files/
 

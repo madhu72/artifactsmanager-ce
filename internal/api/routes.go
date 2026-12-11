@@ -7,7 +7,7 @@ import (
 	"github.com/madhu72/artifactsmanager-ce/pkg/utils"
 )
 
-func SetupRoutes(router *gin.Engine, config *utils.Config, authHandler *handlers.AuthHandler, artifactHandler *handlers.ArtifactHandler, permissionHandler *handlers.PermissionHandler, amendmentHandler *handlers.AmendmentHandler, groupHandler *handlers.GroupHandler, commentHandler *handlers.CommentHandler, reactionHandler *handlers.ReactionHandler, linkHandler *handlers.ShareableLinkHandler) {
+func SetupRoutes(router *gin.Engine, config *utils.Config, authHandler *handlers.AuthHandler, artifactHandler *handlers.ArtifactHandler, permissionHandler *handlers.PermissionHandler, amendmentHandler *handlers.AmendmentHandler, groupHandler *handlers.GroupHandler, commentHandler *handlers.CommentHandler, reactionHandler *handlers.ReactionHandler, linkHandler *handlers.ShareableLinkHandler, artifactAccess gin.HandlerFunc) {
 	// Apply global middleware
 	router.Use(middleware.CORSMiddleware(config.CORS.AllowedOrigins))
 	router.Use(middleware.LoggerMiddleware())
@@ -46,6 +46,7 @@ func SetupRoutes(router *gin.Engine, config *utils.Config, authHandler *handlers
 
 			// Artifact routes
 			artifacts := protected.Group("/artifacts")
+			artifacts.Use(artifactAccess)
 			{
 				artifacts.POST("", artifactHandler.CreateArtifact)
 				artifacts.GET("", artifactHandler.GetArtifacts)
