@@ -31,12 +31,12 @@ const QRCodeModal = ({ isOpen, onClose, url, title = 'QR Code' }) => {
               new ClipboardItem({ 'image/png': blob })
             ]);
             showToast.success('QR Code copied to clipboard!');
-          } catch (err) {
+          } catch {
             showToast.error('Failed to copy QR Code');
           }
         });
       }
-    } catch (err) {
+    } catch {
       showToast.error('Failed to copy QR Code');
     }
   };

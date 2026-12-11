@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import artifactService from '../../services/artifactService';
 
 const VersionCompare = ({ artifact, isOpen, onClose }) => {
@@ -8,13 +8,7 @@ const VersionCompare = ({ artifact, isOpen, onClose }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    if (isOpen && artifact) {
-      fetchHistory();
-    }
-  }, [isOpen, artifact]);
-
-  const fetchHistory = async () => {
+  const fetchHistory = useCallback(async () => {
     try {
       setLoading(true);
       const response = await artifactService.getArtifactHistory(artifact.id);
@@ -27,12 +21,18 @@ const VersionCompare = ({ artifact, isOpen, onClose }) => {
           setVersion1(response.history[1].version); // Previous
         }
       }
-    } catch (err) {
+    } catch {
       setError('Failed to load version history');
     } finally {
       setLoading(false);
     }
-  };
+  }, [artifact]);
+
+  useEffect(() => {
+    if (isOpen && artifact) {
+      fetchHistory();
+    }
+  }, [isOpen, artifact, fetchHistory]);
 
   const getVersionInfo = (versionNumber) => {
     return history.find(v => v.version === versionNumber);
@@ -41,11 +41,6 @@ const VersionCompare = ({ artifact, isOpen, onClose }) => {
   const formatDate = (timestamp) => {
     if (!timestamp) return 'N/A';
     return new Date(timestamp).toLocaleString();
-  };
-
-  const formatHash = (hash) => {
-    if (!hash) return 'N/A';
-    return `${hash.substring(0, 16)}...${hash.substring(hash.length - 16)}`;
   };
 
   if (!isOpen) return null;

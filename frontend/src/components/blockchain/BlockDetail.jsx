@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-const BlockDetail = ({ block, artifact, blockchain, userNames, isOpen, onClose }) => {
+const BlockDetail = ({ block, blockchain, userNames, isOpen, onClose }) => {
   const [activeTab, setActiveTab] = useState('overview');
 
   if (!isOpen || !block) return null;

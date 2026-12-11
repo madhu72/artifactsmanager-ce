@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import shareLinkService from '../../services/shareLinkService';
 import CreateShareLink from './CreateShareLink';
 import ConfirmDialog from '../common/ConfirmDialog';
 import QRCodeModal from '../common/QRCodeModal';
 import showToast from '../../utils/toast';
-import { formatDate, formatRelativeTime } from '../../utils/formatters';
+import { formatDate } from '../../utils/formatters';
 
 const ShareLinkManager = ({ artifactId }) => {
   const [links, setLinks] = useState([]);
@@ -14,11 +14,7 @@ const ShareLinkManager = ({ artifactId }) => {
   const [confirmDialog, setConfirmDialog] = useState({ isOpen: false, type: '', linkId: '' });
   const [qrCodeModal, setQrCodeModal] = useState({ isOpen: false, url: '', title: '' });
 
-  useEffect(() => {
-    loadLinks();
-  }, [artifactId]);
-
-  const loadLinks = async () => {
+  const loadLinks = useCallback(async () => {
     try {
       setLoading(true);
       const response = await shareLinkService.getArtifactLinks(artifactId);
@@ -28,7 +24,11 @@ const ShareLinkManager = ({ artifactId }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [artifactId]);
+
+  useEffect(() => {
+    loadLinks();
+  }, [loadLinks]);
 
   const handleCopyLink = async (link) => {
     // Use the shareable_url from backend (which points to backend download endpoint)
@@ -38,7 +38,7 @@ const ShareLinkManager = ({ artifactId }) => {
       setCopiedLinkId(link.id);
       setTimeout(() => setCopiedLinkId(null), 2000);
       showToast.success('Link copied to clipboard!');
-    } catch (err) {
+    } catch {
       showToast.error('Failed to copy link');
     }
   };

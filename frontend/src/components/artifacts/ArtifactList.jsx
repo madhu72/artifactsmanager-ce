@@ -1,8 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import artifactService from '../../services/artifactService';
 import ConfirmDialog from '../common/ConfirmDialog';
-import { FileTypeIcon, getFileTypeColor } from '../../utils/fileIcons';
+import { FileTypeIcon } from '../../utils/fileIcons';
+import { getFileTypeColor } from '../../utils/fileTypeColor';
 import { formatFileSize, formatDateShort, formatRelativeTime, truncateText } from '../../utils/formatters';
 import { CopyIconButton } from '../common/CopyButton';
 import showToast from '../../utils/toast';
@@ -14,11 +15,7 @@ const ArtifactList = () => {
   const [filterType, setFilterType] = useState('');
   const [confirmDialog, setConfirmDialog] = useState({ isOpen: false, artifactId: null });
 
-  useEffect(() => {
-    fetchArtifacts();
-  }, [searchQuery, filterType]);
-
-  const fetchArtifacts = async () => {
+  const fetchArtifacts = useCallback(async () => {
     try {
       setLoading(true);
       const params = {};
@@ -32,7 +29,11 @@ const ArtifactList = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [searchQuery, filterType]);
+
+  useEffect(() => {
+    fetchArtifacts();
+  }, [fetchArtifacts]);
 
   const handleDelete = async () => {
     const artifactId = confirmDialog.artifactId;

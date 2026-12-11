@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../context/useAuth';
 import Layout from '../common/Layout';
 import groupService from '../../services/groupService';
 import GroupForm from './GroupForm';
@@ -21,10 +21,6 @@ const GroupDetail = () => {
   const [memberNames, setMemberNames] = useState(new Map());
 
   useEffect(() => {
-    loadGroup();
-  }, [id]);
-
-  useEffect(() => {
     if (group && group.members && group.members.length > 0) {
       getUserInfoBatch(group.members).then(usersMap => {
         const namesMap = new Map();
@@ -36,7 +32,7 @@ const GroupDetail = () => {
     }
   }, [group]);
 
-  const loadGroup = async () => {
+  const loadGroup = useCallback(async () => {
     try {
       setLoading(true);
       const response = await groupService.getGroup(id);
@@ -47,7 +43,11 @@ const GroupDetail = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]);
+
+  useEffect(() => {
+    loadGroup();
+  }, [loadGroup]);
 
   const handleUpdate = async (formData) => {
     try {

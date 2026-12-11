@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import amendmentService from '../../services/amendmentService';
 import ConfirmDialog from '../common/ConfirmDialog';
 import AmendmentDetail from './AmendmentDetail';
@@ -13,10 +13,6 @@ const AmendmentList = ({ artifactId, isCreator, currentUserId, currentArtifact }
   const [selectedAmendment, setSelectedAmendment] = useState(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [userNames, setUserNames] = useState(new Map());
-
-  useEffect(() => {
-    loadAmendments();
-  }, [artifactId]);
 
   useEffect(() => {
     if (amendments && amendments.length > 0) {
@@ -38,17 +34,21 @@ const AmendmentList = ({ artifactId, isCreator, currentUserId, currentArtifact }
     }
   }, [amendments]);
 
-  const loadAmendments = async () => {
+  const loadAmendments = useCallback(async () => {
     try {
       setLoading(true);
       const response = await amendmentService.getAmendments(artifactId);
       setAmendments(response.amendments || []);
-    } catch (err) {
+    } catch {
       setError('Failed to load amendments');
     } finally {
       setLoading(false);
     }
-  };
+  }, [artifactId]);
+
+  useEffect(() => {
+    loadAmendments();
+  }, [loadAmendments]);
 
   const openApproveDialog = (amendmentId) => {
     setConfirmDialog({ isOpen: true, type: 'approve', amendmentId });

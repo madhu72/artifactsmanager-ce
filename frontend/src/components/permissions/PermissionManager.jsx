@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import permissionService from '../../services/permissionService';
 import ConfirmDialog from '../common/ConfirmDialog';
 
@@ -8,21 +8,21 @@ const PermissionManager = ({ artifactId, isCreator }) => {
   const [error, setError] = useState('');
   const [confirmDialog, setConfirmDialog] = useState({ isOpen: false, userId: null });
 
-  useEffect(() => {
-    loadPermissions();
-  }, [artifactId]);
-
-  const loadPermissions = async () => {
+  const loadPermissions = useCallback(async () => {
     try {
       setLoading(true);
       const response = await permissionService.getArtifactPermissions(artifactId);
       setPermissions(response.permissions || []);
-    } catch (err) {
+    } catch {
       setError('Failed to load permissions');
     } finally {
       setLoading(false);
     }
-  };
+  }, [artifactId]);
+
+  useEffect(() => {
+    loadPermissions();
+  }, [loadPermissions]);
 
   const handleRevoke = async () => {
     try {

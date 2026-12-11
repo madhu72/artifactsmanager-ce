@@ -45,7 +45,7 @@ api.interceptors.response.use(
           // Retry the original request
           error.config.headers.Authorization = `Bearer ${newToken}`;
           return axios(error.config);
-        } catch (refreshError) {
+        } catch {
           // Refresh failed, logout user
           localStorage.removeItem('token');
           localStorage.removeItem('refreshToken');

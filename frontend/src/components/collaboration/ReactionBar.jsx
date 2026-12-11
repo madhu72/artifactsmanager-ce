@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import reactionService from '../../services/reactionService';
 
 const ReactionBar = ({ artifactId }) => {
@@ -6,11 +6,7 @@ const ReactionBar = ({ artifactId }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    loadReactions();
-  }, [artifactId]);
-
-  const loadReactions = async () => {
+  const loadReactions = useCallback(async () => {
     try {
       setLoading(true);
       const response = await reactionService.getReactionSummary(artifactId);
@@ -22,7 +18,11 @@ const ReactionBar = ({ artifactId }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [artifactId]);
+
+  useEffect(() => {
+    loadReactions();
+  }, [loadReactions]);
 
   const handleReaction = async (type) => {
     try {

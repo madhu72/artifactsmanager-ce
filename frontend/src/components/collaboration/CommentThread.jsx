@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import commentService from '../../services/commentService';
 import CommentItem from './CommentItem';
 
@@ -9,11 +9,7 @@ const CommentThread = ({ artifactId }) => {
   const [newComment, setNewComment] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
-    loadComments();
-  }, [artifactId]);
-
-  const loadComments = async () => {
+  const loadComments = useCallback(async () => {
     try {
       setLoading(true);
       const response = await commentService.getArtifactComments(artifactId);
@@ -29,7 +25,11 @@ const CommentThread = ({ artifactId }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [artifactId]);
+
+  useEffect(() => {
+    loadComments();
+  }, [loadComments]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

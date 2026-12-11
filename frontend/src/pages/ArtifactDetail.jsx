@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import Layout from '../components/common/Layout';
 import artifactService from '../services/artifactService';
@@ -34,14 +34,34 @@ const ArtifactDetail = () => {
   const [canProposeChanges, setCanProposeChanges] = useState(false);
   const [canComment, setCanComment] = useState(false);
 
-  useEffect(() => {
-    fetchArtifact();
-    // Get current user ID from localStorage
+  const checkPermissions = useCallback(async (artifactData) => {
     const user = JSON.parse(localStorage.getItem('user') || '{}');
-    setCurrentUserId(user.id);
+
+    // Creator has all permissions
+    if (artifactData.creator_id === user.id) {
+      setCanProposeChanges(true);
+      setCanComment(true);
+      return;
+    }
+
+    // Check for PROPOSE_CHANGE permission
+    try {
+      const proposeResult = await permissionService.checkPermission(id, 'PROPOSE_CHANGE');
+      setCanProposeChanges(proposeResult.has_permission);
+    } catch {
+      setCanProposeChanges(false);
+    }
+
+    // Check for COMMENT permission
+    try {
+      const commentResult = await permissionService.checkPermission(id, 'COMMENT');
+      setCanComment(commentResult.has_permission);
+    } catch {
+      setCanComment(false);
+    }
   }, [id]);
 
-  const fetchArtifact = async () => {
+  const fetchArtifact = useCallback(async () => {
     try {
       setLoading(true);
       const [artifactRes, historyRes, chainRes] = await Promise.all([
@@ -62,34 +82,14 @@ const ArtifactDetail = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [id, checkPermissions]);
 
-  const checkPermissions = async (artifactData) => {
+  useEffect(() => {
+    fetchArtifact();
+    // Get current user ID from localStorage
     const user = JSON.parse(localStorage.getItem('user') || '{}');
-
-    // Creator has all permissions
-    if (artifactData.creator_id === user.id) {
-      setCanProposeChanges(true);
-      setCanComment(true);
-      return;
-    }
-
-    // Check for PROPOSE_CHANGE permission
-    try {
-      const proposeResult = await permissionService.checkPermission(id, 'PROPOSE_CHANGE');
-      setCanProposeChanges(proposeResult.has_permission);
-    } catch (err) {
-      setCanProposeChanges(false);
-    }
-
-    // Check for COMMENT permission
-    try {
-      const commentResult = await permissionService.checkPermission(id, 'COMMENT');
-      setCanComment(commentResult.has_permission);
-    } catch (err) {
-      setCanComment(false);
-    }
-  };
+    setCurrentUserId(user.id);
+  }, [fetchArtifact]);
 
   const handleVerify = async () => {
     try {
